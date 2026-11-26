@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Expand, Gamepad2, Gift, Heart, HelpCircle, Link2, Share2, ShieldAlert, ShoppingBag, Star, Tag, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Expand, Flame, Gamepad2, Gift, Heart, HelpCircle, Link2, RefreshCw, Share2, ShieldAlert, ShoppingBag, Star, Tag, X } from 'lucide-react';
 import { B2BInquiryModal } from '../components/B2BInquiryModal';
 import { CafeMarginCalculator } from '../components/CafeMarginCalculator';
 import { GiftVoucherModal } from '../components/GiftVoucherModal';
@@ -40,6 +40,7 @@ export const ProductDetailPage: React.FC = () => {
     pendingVoucherCode,
     setPendingVoucherCode,
     cartOpen,
+    refreshUser,
   } = useStore();
 
   const [product, setProduct] = useState<Product | null>(null);
@@ -53,6 +54,15 @@ export const ProductDetailPage: React.FC = () => {
 
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
+  const [reviewBrewMethod, setReviewBrewMethod] = useState('Phin Truyền Thống');
+  const [scoreBody, setScoreBody] = useState(4);
+  const [scoreAcidity, setScoreAcidity] = useState(3);
+  const [scoreAroma, setScoreAroma] = useState(5);
+  const [scoreSweetness, setScoreSweetness] = useState(4);
+  const [reviewPhotoDataUrl, setReviewPhotoDataUrl] = useState<string>('');
+  const [reviewPhotoPreview, setReviewPhotoPreview] = useState<string>('');
+  const [reviewLightboxImg, setReviewLightboxImg] = useState<string | null>(null);
+  const [latestBatch, setLatestBatch] = useState<any | null>(null);
   const [b2bOpen, setB2bOpen] = useState(false);
   const [b2bType, setB2bType] = useState<'sample_request' | 'green_quotation' | 'wholesale_partner'>('wholesale_partner');
   const [giftModalOpen, setGiftModalOpen] = useState(false);
@@ -112,6 +122,15 @@ export const ProductDetailPage: React.FC = () => {
 
   useEffect(() => {
     fetchProduct();
+    setLatestBatch(null);
+    if (slug) {
+      apiFetch(`/api/roast-batches/by-product/${encodeURIComponent(slug)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.batch) setLatestBatch(d.batch);
+        })
+        .catch(() => {});
+    }
   }, [slug]);
 
   useEffect(() => {
@@ -329,20 +348,57 @@ export const ProductDetailPage: React.FC = () => {
     if (goCheckout) navigate(localePath('/checkout'));
   };
 
+  const handleReviewPhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      showToast(t('Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.', 'Only JPG, PNG, or WebP images are supported.'));
+      return;
+    }
+    if (file.size > 2.4 * 1024 * 1024) {
+      showToast(t('Ảnh đánh giá tối đa 2.4MB.', 'Review photo must be under 2.4MB.'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      setReviewPhotoDataUrl(dataUrl);
+      setReviewPhotoPreview(dataUrl);
+    };
+    reader.readAsDataURL(file);
+  };
+
   const submitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await apiFetch(`/api/products/${product.slug}/reviews`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ rating: reviewRating, comment: reviewComment }),
+      body: JSON.stringify({
+        rating: reviewRating,
+        comment: reviewComment,
+        brewMethod: reviewBrewMethod,
+        scoreBody,
+        scoreAcidity,
+        scoreAroma,
+        scoreSweetness,
+        photoDataUrl: reviewPhotoDataUrl || undefined,
+      }),
     });
+    const d = await res.json().catch(() => null);
     if (res.ok) {
       setReviewComment('');
-      showToast(t('Cảm ơn đánh giá của bạn!', 'Thank you for your review!'));
+      setReviewPhotoDataUrl('');
+      setReviewPhotoPreview('');
+      const pts = Number(d?.pointsAwarded || 0);
+      showToast(
+        pts > 0
+          ? t(`Cảm ơn đánh giá kèm ảnh thực tế! Bạn nhận ngay +${pts} điểm ROAR.`, `Thank you for your photo review! You earned +${pts} ROAR points.`)
+          : t('Cảm ơn đánh giá của bạn!', 'Thank you for your review!')
+      );
       fetchProduct();
+      if (pts > 0) refreshUser();
     } else {
-      const d = await res.json();
-      showToast(d.error || t('Vui lòng đăng nhập để gửi đánh giá.', 'Please sign in to submit a review.'));
+      showToast(d?.error || t('Vui lòng đăng nhập để gửi đánh giá.', 'Please sign in to submit a review.'));
     }
   };
 
@@ -845,6 +901,44 @@ export const ProductDetailPage: React.FC = () => {
                 </button>
               </div>
 
+              {/* Subscription & Live Roast Batch Traceability Cards */}
+              {!isGreen && !isGiftVoucher && (
+                <div className="space-y-2.5">
+                  <Link
+                    to={localePath(`/subscriptions?product=${product.slug}`)}
+                    className="w-full py-2.5 px-3.5 rounded-xl border border-[#00552B]/35 dark:border-[#C6A667]/40 bg-[#00552B]/5 dark:bg-[#C6A667]/10 flex items-center justify-between gap-2 text-xs hover:bg-[#00552B]/10 transition"
+                  >
+                    <span className="flex items-center gap-2 font-semibold text-[#00552B] dark:text-[#C6A667]">
+                      <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                      {t('Giao định kỳ 14–45 ngày · Giảm ngay đến 15% + Freeship', 'Subscribe every 14–45 days · Save up to 15% + Free Shipping')}
+                    </span>
+                    <span className="font-mono text-[11px] shrink-0 text-[#00552B] dark:text-[#C6A667]">→</span>
+                  </Link>
+
+                  {latestBatch && (
+                    <Link
+                      to={localePath(`/trace/${latestBatch.batch_code}`)}
+                      className="w-full py-2.5 px-3.5 rounded-xl border border-[#202020]/12 dark:border-white/12 bg-white dark:bg-[#131D19] flex items-center justify-between gap-2 text-xs hover:border-[#00552B] transition"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-mono font-semibold text-[#00552B] dark:text-[#C6A667] flex items-center gap-1.5">
+                          <Flame className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {t('Mẻ rang mới nhất:', 'Latest Roast Lot:')} #{latestBatch.batch_code} ({latestBatch.roast_date})
+                          </span>
+                        </p>
+                        <p className="text-[11px] text-[#202020]/70 dark:text-white/70 truncate mt-0.5">
+                          {lang === 'vi' ? latestBatch.freshnessLabelVi : latestBatch.freshnessLabelEn} · SCA {Number(latestBatch.cupping_score || 85).toFixed(1)}
+                        </p>
+                      </div>
+                      <span className="text-[11px] font-semibold text-[#00552B] dark:text-[#C6A667] shrink-0">
+                        {t('Xem biểu đồ →', 'Roast curve →')}
+                      </span>
+                    </Link>
+                  )}
+                </div>
+              )}
+
               {/* Game-to-Order Voucher & Bonus Play Perk */}
               {(() => {
                 const claim = activeGameClaims.find((c) => c.promo_code);
@@ -1076,28 +1170,107 @@ export const ProductDetailPage: React.FC = () => {
         <CafeMarginCalculator product={product} />
       )}
 
-      {/* Customer Reviews */}
+      {/* Customer Reviews with Real Photos & 4-Axis Sensory Profile */}
       <section className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-8 space-y-6">
-        <h2 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">{t('Đánh giá từ Khách hàng', 'Product Reviews')}</h2>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+              {t('Đánh giá thực tế & Cảm quan 4 trục từ Khách hàng', 'Verified Photo Reviews & 4-Axis Sensory Profile')}
+            </h2>
+            <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-1">
+              {t(
+                'Đính kèm ảnh tách cà phê thật bạn tự pha để nhận ngay +30 điểm ROAR vào tài khoản thành viên.',
+                'Attach a real photo of your brew to earn +30 ROAR Loyalty Points instantly.'
+              )}
+            </p>
+          </div>
+          {reviews.length > 0 && (
+            <div className="text-right font-mono tabular-nums">
+              <p className="text-2xl font-bold text-[#00552B] dark:text-[#C6A667]">
+                {(reviews.reduce((s, r) => s + Number(r.rating || 5), 0) / reviews.length).toFixed(1)} ★
+              </p>
+              <p className="text-[11px] text-[#202020]/60 dark:text-white/60">
+                {reviews.length} {t('đánh giá xác thực', 'reviews')}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Aggregate Community 4-Axis Sensory Bars & Photo Strip */}
+        {reviews.length > 0 && (() => {
+          const avg = (key: string) =>
+            reviews.reduce((sum, r) => sum + Number(r[key] || 4), 0) / reviews.length;
+          const photos = reviews.filter((r) => typeof r.photo_url === 'string' && r.photo_url.length > 0);
+          return (
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 p-4 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10">
+              <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {[
+                  { label: t('Độ đậm (Body)', 'Body'), val: avg('score_body') },
+                  { label: t('Chua thanh', 'Acidity'), val: avg('score_acidity') },
+                  { label: t('Hương thơm', 'Aroma'), val: avg('score_aroma') },
+                  { label: t('Hậu ngọt', 'Sweetness'), val: avg('score_sweetness') },
+                ].map((axis) => (
+                  <div key={axis.label} className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-medium text-[#202020]/80 dark:text-white/80">{axis.label}</span>
+                      <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                        {axis.val.toFixed(1)}/5
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[#202020]/10 dark:bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full bg-[#00552B] dark:bg-[#C6A667] rounded-full"
+                        style={{ width: `${Math.min(100, Math.round((axis.val / 5) * 100))}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {photos.length > 0 && (
+                <div className="md:col-span-5 flex items-center gap-2 overflow-x-auto">
+                  {photos.slice(0, 6).map((rev) => (
+                    <button
+                      type="button"
+                      key={`thumb-${rev.id}`}
+                      onClick={() => setReviewLightboxImg(rev.photo_url)}
+                      className="w-14 h-14 rounded-lg overflow-hidden border border-[#202020]/15 dark:border-white/15 shrink-0 cursor-pointer hover:opacity-90"
+                    >
+                      <img src={rev.photo_url} alt={rev.author_name} className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-7 space-y-4">
             {reviews.length === 0 ? (
               <p className="text-sm text-[#202020]/65 dark:text-[#F1EFEA]/65">
                 {t(
-                  'Chưa có đánh giá nào được gửi cho sản phẩm này. ROAR COFFEE không tự tạo đánh giá giả lập.',
-                  'No customer reviews submitted yet for this item. Verified buyer feedback appears here once posted.'
+                  'Chưa có đánh giá nào được gửi cho sản phẩm này. Hãy là người đầu tiên chia sẻ ảnh tách cà phê & nhận +30 điểm ROAR!',
+                  'No customer reviews submitted yet for this item. Be the first to share a brew photo & earn +30 ROAR points!'
                 )}
               </p>
             ) : (
               reviews.map((rev) => (
-                <div key={rev.id} className="pb-4 border-b border-[#202020]/8 dark:border-white/10 space-y-1.5">
+                <div key={rev.id} className="pb-4 border-b border-[#202020]/8 dark:border-white/10 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-[#202020] dark:text-[#F1EFEA]">{rev.author_name}</span>
-                    <span className="text-xs text-[#202020]/50 dark:text-[#F1EFEA]/50">{rev.created_at.slice(0, 10)}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-[#202020] dark:text-[#F1EFEA]">{rev.author_name}</span>
+                      {rev.brew_method && (
+                        <span className="text-[11px] font-mono text-[#00552B] dark:text-[#C6A667]">
+                          · {rev.brew_method}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-xs text-[#202020]/50 dark:text-[#F1EFEA]/50 font-mono tabular-nums">
+                      {String(rev.created_at || '').slice(0, 10)}
+                    </span>
                   </div>
-                  <div className="flex items-center gap-1 text-[#C6A667]">
-                    {Array.from({ length: rev.rating }).map((_, idx) => (
+                  <div className="flex flex-wrap items-center gap-1 text-[#C6A667]">
+                    {Array.from({ length: Number(rev.rating || 5) }).map((_, idx) => (
                       <Star key={idx} className="w-3.5 h-3.5 fill-[#C6A667]" />
                     ))}
                     {rev.verified_purchase === 1 && (
@@ -1105,53 +1278,174 @@ export const ProductDetailPage: React.FC = () => {
                         <Check className="w-3 h-3" /> {t('Đã mua hàng', 'Verified Purchase')}
                       </span>
                     )}
+                    {Number(rev.points_awarded || 0) > 0 && (
+                      <span className="ml-2 text-[11px] font-mono text-[#00552B] dark:text-[#7CE0A8]">
+                        +{rev.points_awarded} ROAR pts
+                      </span>
+                    )}
                   </div>
                   <p className="text-sm text-[#202020]/80 dark:text-[#F1EFEA]/80">{rev.comment}</p>
+                  {(rev.score_body || rev.score_aroma) && (
+                    <div className="flex flex-wrap gap-3 text-[11px] font-mono text-[#202020]/60 dark:text-white/60 tabular-nums">
+                      <span>{t('Đậm', 'Body')}: {rev.score_body || 4}/5</span>
+                      <span>{t('Chua', 'Acid')}: {rev.score_acidity || 3}/5</span>
+                      <span>{t('Thơm', 'Aroma')}: {rev.score_aroma || 4}/5</span>
+                      <span>{t('Hậu ngọt', 'Sweet')}: {rev.score_sweetness || 4}/5</span>
+                    </div>
+                  )}
+                  {rev.photo_url && (
+                    <button
+                      type="button"
+                      onClick={() => setReviewLightboxImg(rev.photo_url)}
+                      className="mt-1.5 block w-28 h-28 rounded-lg overflow-hidden border border-[#202020]/15 dark:border-white/15 cursor-pointer"
+                    >
+                      <img src={rev.photo_url} alt="Customer coffee brew" className="w-full h-full object-cover" />
+                    </button>
+                  )}
                 </div>
               ))
             )}
           </div>
 
-          <form onSubmit={submitReview} className="lg:col-span-5 bg-[#F8F5EF] dark:bg-[#0E1512] p-5 rounded-lg space-y-3 border border-transparent dark:border-white/10">
-            <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA]">{t('Viết đánh giá của bạn', 'Write a Review')}</h3>
+          <form onSubmit={submitReview} className="lg:col-span-5 bg-[#F8F5EF] dark:bg-[#0E1512] p-5 rounded-xl space-y-3.5 border border-[#202020]/10 dark:border-white/10">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA]">{t('Viết đánh giá của bạn', 'Write a Review')}</h3>
+              <span className="text-[11px] font-mono font-semibold text-[#00552B] dark:text-[#C6A667]">
+                +30 pts {t('kèm ảnh', 'with photo')}
+              </span>
+            </div>
             {!user && (
               <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70">
                 {t('Vui lòng ', 'Please ')}
                 <Link to={localePath('/account')} className="text-[#00552B] dark:text-[#C6A667] underline font-medium">
                   {t('đăng nhập tài khoản thành viên', 'sign in')}
                 </Link>
-                {t(' để gửi đánh giá.', ' to submit a review.')}
+                {t(' để gửi đánh giá & nhận +30 điểm.', ' to submit a review & earn +30 pts.')}
               </p>
             )}
-            <div className="flex items-center gap-2 text-xs">
-              <span>{t('Điểm đánh giá:', 'Rating:')}</span>
-              <select
-                value={reviewRating}
-                onChange={(e) => setReviewRating(Number(e.target.value))}
-                className="bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded px-2 py-1"
-              >
-                {[5, 4, 3, 2, 1].map((n) => (
-                  <option key={n} value={n}>{n} ★</option>
-                ))}
-              </select>
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <label className="space-y-1">
+                <span className="text-[#202020]/70 dark:text-white/70 block">{t('Điểm đánh giá', 'Rating')}</span>
+                <select
+                  value={reviewRating}
+                  onChange={(e) => setReviewRating(Number(e.target.value))}
+                  className="w-full bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded-lg px-2.5 py-1.5"
+                >
+                  {[5, 4, 3, 2, 1].map((n) => (
+                    <option key={n} value={n}>{n} ★</option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="text-[#202020]/70 dark:text-white/70 block">{t('Cách pha của bạn', 'Brew Method')}</span>
+                <select
+                  value={reviewBrewMethod}
+                  onChange={(e) => setReviewBrewMethod(e.target.value)}
+                  className="w-full bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded-lg px-2.5 py-1.5"
+                >
+                  <option value="Phin Truyền Thống">Phin Truyền Thống</option>
+                  <option value="Espresso Máy">Espresso Máy</option>
+                  <option value="Pour-Over / V60">Pour-Over / V60</option>
+                  <option value="Cold Brew">Cold Brew</option>
+                  <option value="Moka Pot / Pha Sữa">Moka Pot / Pha Sữa</option>
+                </select>
+              </label>
             </div>
+
+            {/* 4-Axis Sensory Sliders */}
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 pt-1 text-[11px]">
+              {[
+                { label: t('Độ đậm (Body)', 'Body'), value: scoreBody, set: setScoreBody },
+                { label: t('Chua thanh', 'Acidity'), value: scoreAcidity, set: setScoreAcidity },
+                { label: t('Hương thơm', 'Aroma'), value: scoreAroma, set: setScoreAroma },
+                { label: t('Hậu ngọt', 'Sweetness'), value: scoreSweetness, set: setScoreSweetness },
+              ].map((s) => (
+                <label key={s.label} className="space-y-0.5">
+                  <div className="flex justify-between">
+                    <span className="text-[#202020]/75 dark:text-white/75">{s.label}</span>
+                    <span className="font-mono font-semibold text-[#00552B] dark:text-[#C6A667] tabular-nums">{s.value}/5</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={1}
+                    max={5}
+                    value={s.value}
+                    onChange={(e) => s.set(Number(e.target.value))}
+                    className="w-full accent-[#00552B]"
+                  />
+                </label>
+              ))}
+            </div>
+
             <textarea
               required
               rows={3}
               value={reviewComment}
               onChange={(e) => setReviewComment(e.target.value)}
-              placeholder={t('Chia sẻ cảm nhận hương vị và phương pháp pha chế...', 'Share your brewing experience...')}
-              className="w-full bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2 text-sm"
+              placeholder={t('Chia sẻ cảm nhận hương vị, độ tươi hạt và tỷ lệ pha của bạn...', 'Share your tasting notes, bean freshness, and brew ratio...')}
+              className="w-full bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded-lg px-3 py-2 text-sm"
             />
+
+            {/* Photo Upload */}
+            <div className="space-y-2">
+              <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-dashed border-[#00552B]/35 dark:border-[#C6A667]/40 bg-white dark:bg-[#16221C] text-xs cursor-pointer hover:border-[#00552B]">
+                <span className="flex items-center gap-2 text-[#00552B] dark:text-[#C6A667] font-medium">
+                  <Camera className="w-4 h-4" />
+                  {reviewPhotoPreview
+                    ? t('Đổi ảnh tách cà phê (Đã chọn)', 'Change brew photo (Selected)')
+                    : t('Đính kèm ảnh tách cà phê thật (+30 điểm)', 'Attach real brew photo (+30 pts)')}
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleReviewPhotoChange}
+                  className="hidden"
+                />
+              </label>
+              {reviewPhotoPreview && (
+                <div className="relative inline-block">
+                  <img
+                    src={reviewPhotoPreview}
+                    alt="Preview"
+                    className="w-20 h-20 rounded-lg object-cover border border-[#202020]/15 dark:border-white/15"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReviewPhotoDataUrl('');
+                      setReviewPhotoPreview('');
+                    }}
+                    className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-black/75 text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+            </div>
+
             <button
               type="submit"
               disabled={!user}
-              className="px-4 py-2 bg-[#00552B] text-white text-xs font-semibold rounded hover:bg-[#003D25] disabled:opacity-50 cursor-pointer"
+              className="w-full px-4 py-2.5 bg-[#00552B] text-white text-xs font-semibold rounded-lg hover:bg-[#003D25] disabled:opacity-50 cursor-pointer"
             >
-              {t('Gửi đánh giá', 'Submit Review')}
+              {t('Gửi đánh giá xác thực', 'Submit Verified Review')}
             </button>
           </form>
         </div>
+
+        {reviewLightboxImg && (
+          <div
+            className="fixed inset-0 z-[85] bg-black/80 flex items-center justify-center p-4"
+            onClick={() => setReviewLightboxImg(null)}
+          >
+            <img
+              src={reviewLightboxImg}
+              alt="Customer review photo"
+              className="max-w-full max-h-[85vh] rounded-xl shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+        )}
       </section>
 
       {/* Product & Coffee Knowledge FAQ Accordion */}

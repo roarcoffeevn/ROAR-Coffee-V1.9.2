@@ -73,11 +73,12 @@ import { AdminCombosManager } from '../components/admin/AdminCombosManager';
 import { AdminNotificationsCenter } from '../components/admin/AdminNotificationsCenter';
 import { AdminInventoryManager } from '../components/admin/AdminInventoryManager';
 import { AdminCrmAutomationManager } from '../components/admin/AdminCrmAutomationManager';
+import { AdminGrowthToolsManager } from '../components/admin/AdminGrowthToolsManager';
 import { ResetPasswordModal, type ResetPasswordTarget } from '../components/admin/ResetPasswordModal';
 import { AdminOverviewDashboard } from '../components/admin/AdminOverviewDashboard';
 import { loginWithBiometricPasskey } from '../lib/webauthn';
 
-type CmsSection = AdminPermission | 'menus' | 'hero' | 'games' | 'combos' | 'notifications' | 'inventory' | 'crm';
+type CmsSection = AdminPermission | 'menus' | 'hero' | 'games' | 'combos' | 'notifications' | 'inventory' | 'crm' | 'growth';
 
 const CATEGORY_LABELS_VI: Record<string, string> = {
   roasted: 'Cà phê Rang xay',
@@ -329,7 +330,9 @@ export const AdminCmsPage: React.FC = () => {
               ? hasAdminPermission(user, 'products')
               : requestedSectionParam === 'notifications' || requestedSectionParam === 'crm'
                 ? hasAdminPermission(user, 'customers')
-                : hasAdminPermission(user, requestedSectionParam))
+                : requestedSectionParam === 'growth'
+                  ? hasAdminPermission(user, 'orders') || hasAdminPermission(user, 'products') || hasAdminPermission(user, 'customers')
+                  : hasAdminPermission(user, requestedSectionParam))
     ) {
       setSection(requestedSectionParam);
     }
@@ -897,6 +900,7 @@ export const AdminCmsPage: React.FC = () => {
         { id: 'crm', label: t('CSKH Tự động (CRM)', 'CRM Automation'), icon: <HeartHandshake className="w-4 h-4" /> },
         { id: 'promotions', label: t('Khuyến mãi', 'Promotions'), icon: <Tag className="w-4 h-4" />, count: promotions.length },
         { id: 'combos', label: t('Combo & Quà tặng', 'Combos & Bundles'), icon: <PackageCheck className="w-4 h-4" /> },
+        { id: 'growth', label: t('Định kỳ · Mẻ rang · Referral', 'Subscriptions · Trace · Referral'), icon: <RefreshCw className="w-4 h-4" /> },
         { id: 'games', label: t('Game & Quà tặng', 'Games & Gifts'), icon: <Gamepad2 className="w-4 h-4" /> },
       ],
     },
@@ -937,7 +941,9 @@ export const AdminCmsPage: React.FC = () => {
                 ? hasAdminPermission(user, 'products')
                 : item.id === 'notifications' || item.id === 'crm'
                   ? hasAdminPermission(user, 'customers')
-                  : hasAdminPermission(user, item.id)
+                  : item.id === 'growth'
+                    ? hasAdminPermission(user, 'orders') || hasAdminPermission(user, 'products') || hasAdminPermission(user, 'customers')
+                    : hasAdminPermission(user, item.id)
       ),
     }))
     .filter((grp) => grp.items.length > 0);
@@ -2370,6 +2376,12 @@ export const AdminCmsPage: React.FC = () => {
           {resolvedSection === 'crm' && hasAdminPermission(user, 'customers') && (
             <AdminCrmAutomationManager />
           )}
+
+          {/* 7F. GROWTH TOOLS: ROAST BATCHES, SUBSCRIPTIONS, REFERRALS & GIFT UNBOXINGS */}
+          {resolvedSection === 'growth' &&
+            (hasAdminPermission(user, 'orders') || hasAdminPermission(user, 'products') || hasAdminPermission(user, 'customers')) && (
+              <AdminGrowthToolsManager products={products} />
+            )}
 
           {/* 8. B2B INQUIRIES & NEWSLETTER SUBSCRIBERS (YÊU CẦU & NEWSLETTER) */}
           {resolvedSection === 'b2b' && hasAdminPermission(user, 'b2b') && (

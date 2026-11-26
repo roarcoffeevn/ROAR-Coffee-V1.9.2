@@ -14,6 +14,7 @@ import {
   CupSoda,
   Disc3,
   Droplets,
+  Eye,
   Flame,
   Gamepad2,
   Gift,
@@ -25,6 +26,8 @@ import {
   PackageOpen,
   Pause,
   Play,
+  QrCode,
+  RefreshCw,
   ScrollText,
   ShoppingBag,
   Smartphone,
@@ -45,6 +48,7 @@ import { DailyChillRitualBar } from '../components/DailyChillRitualBar';
 import { FlashComboSection } from '../components/FlashComboSection';
 import { MediaImage } from '../components/MediaImage';
 import { PersonalizedPicksSection } from '../components/PersonalizedPicksSection';
+import { ProductQuickViewModal } from '../components/ProductQuickViewModal';
 import { TasteFinderSection } from '../components/TasteFinderSection';
 import { VietnamOriginMap } from '../components/VietnamOriginMap';
 import { useI18n } from '../i18n/I18nContext';
@@ -379,6 +383,7 @@ export const HomePage: React.FC = () => {
 
   const [allCatalogProducts, setAllCatalogProducts] = useState<Product[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [giftVouchers, setGiftVouchers] = useState<Product[]>([]);
   const [giftOpen, setGiftOpen] = useState(false);
   const [gamesShowcaseOpen, setGamesShowcaseOpen] = useState(false);
@@ -618,8 +623,38 @@ export const HomePage: React.FC = () => {
       {/* TIME-OF-DAY CHILL COFFEE RITUAL & AMBIENT AUDIO STRIP */}
       <DailyChillRitualBar />
 
+      {/* STICKY QUICK-JUMP CONVERSION NAVIGATION BAR (MOBILE & DESKTOP) */}
+      <nav
+        aria-label={t('Điều hướng nhanh trang chủ', 'Homepage quick jump')}
+        className="sticky top-[64px] z-30 bg-[#F8F5EF]/95 dark:bg-[#0E1512]/95 backdrop-blur-sm border-b border-[#202020]/10 dark:border-white/10"
+      >
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs font-medium">
+          {[
+            { href: '#games-launcher', label: t('16 Mini-Game', '16 Mini-Games') },
+            { href: '#picks', label: t('Gợi ý Gu', 'For Your Taste') },
+            { href: '#combos', label: t('Combo Mùa', 'Seasonal Combos') },
+            { href: '#subscription-trace', label: t('Định Kỳ & Truy Xuất', 'Subscribe & Trace') },
+            { href: '#featured-catalog', label: t('Cà Phê Nổi Bật', 'Featured Coffee') },
+          ].map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="px-3 py-1.5 rounded-lg border border-[#202020]/12 dark:border-white/12 bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA] hover:border-[#00552B] dark:hover:border-[#C6A667] hover:text-[#00552B] dark:hover:text-[#C6A667] whitespace-nowrap transition"
+            >
+              {item.label}
+            </a>
+          ))}
+          <Link
+            to={localePath('/subscriptions')}
+            className="px-3 py-1.5 rounded-lg bg-[#00552B] text-white whitespace-nowrap font-semibold hover:bg-[#003D25] transition"
+          >
+            {t('Giao định kỳ -15%', 'Subscribe -15%')}
+          </Link>
+        </div>
+      </nav>
+
       {/* INTERACTIVE CLICK-TO-EXPAND MINI-GAMES SHOWCASE LAUNCHER */}
-      <section className="max-w-[1280px] mx-auto px-5 sm:px-6 pt-5">
+      <section id="games-launcher" className="max-w-[1280px] mx-auto px-5 sm:px-6 pt-5 scroll-mt-32">
         {(() => {
           const filteredShowcaseItems =
             selectedShowcaseCat === 'all'
@@ -1130,12 +1165,93 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 2C. PERSONALIZED PICKS, 15-SECOND COFFEE TASTE FINDER & SEASONAL COMBOS */}
-      <PersonalizedPicksSection />
+      <div id="picks" className="scroll-mt-32">
+        <PersonalizedPicksSection />
+      </div>
       <TasteFinderSection products={allCatalogProducts} />
-      <FlashComboSection products={allCatalogProducts} />
+      <div id="combos" className="scroll-mt-32">
+        <FlashComboSection products={allCatalogProducts} />
+      </div>
+
+      {/* 2D. ROAR SIGNATURE EXPERIENCE STRIP: SUBSCRIPTION · TRACEABILITY · INTERACTIVE GIFT */}
+      <section id="subscription-trace" className="max-w-[1280px] mx-auto px-6 pt-4 pb-6 scroll-mt-32">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Link
+            to={localePath('/subscriptions')}
+            className="group bg-[#003D25] text-[#F8F5EF] rounded-2xl p-6 border border-[#C6A667]/30 flex flex-col justify-between gap-4 hover:border-[#C6A667] transition"
+          >
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-[#C6A667]">
+                <RefreshCw className="w-5 h-5" />
+                <span className="text-[11px] font-mono uppercase tracking-widest">-15% · Freeship</span>
+              </div>
+              <h3 className="text-lg font-serif font-semibold text-white">
+                {t('Giao Cà Phê Định Kỳ ROAR', 'ROAR Coffee Subscription')}
+              </h3>
+              <p className="text-xs text-white/75 leading-relaxed">
+                {t(
+                  'Rang mới 48h trước giao theo chu kỳ 14–45 ngày. Tự chọn độ xay Phin/Espresso, tạm dừng hoặc hủy bất cứ lúc nào.',
+                  'Roasted within 48h on a 14–45 day cadence. Pick your exact grind, pause or cancel anytime.'
+                )}
+              </p>
+            </div>
+            <span className="text-xs font-semibold text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+              {t('Cấu hình lịch giao →', 'Configure cadence →')}
+            </span>
+          </Link>
+
+          <Link
+            to={localePath('/trace')}
+            className="group bg-white dark:bg-[#16221C] rounded-2xl p-6 border border-[#202020]/12 dark:border-white/12 flex flex-col justify-between gap-4 hover:border-[#00552B] dark:hover:border-[#C6A667] transition"
+          >
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-[#00552B] dark:text-[#C6A667]">
+                <QrCode className="w-5 h-5" />
+                <span className="text-[11px] font-mono uppercase tracking-widest">LOT #ROAR-2611</span>
+              </div>
+              <h3 className="text-lg font-serif font-semibold text-[#202020] dark:text-white">
+                {t('Truy Xuất Mẻ Rang & Biểu Đồ Nhiệt', 'Live Roast Batch Traceability')}
+              </h3>
+              <p className="text-xs text-[#202020]/70 dark:text-white/70 leading-relaxed">
+                {t(
+                  'Tra cứu mã lô trên bao bì để xem biểu đồ trống rang thực tế, trạng thái xả khí CO₂ (degassing) và chứng nhận SCA/COA.',
+                  'Trace your bag lot code to inspect the live drum temperature curve, CO₂ degassing peak, and SCA/COA dossier.'
+                )}
+              </p>
+            </div>
+            <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+              {t('Tra cứu mẻ rang mới nhất →', 'Inspect latest roast lots →')}
+            </span>
+          </Link>
+
+          <Link
+            to={localePath('/gift/roar-reserve-gift-demo')}
+            className="group bg-[#121A16] text-[#F8F5EF] rounded-2xl p-6 border border-[#C6A667]/40 flex flex-col justify-between gap-4 hover:border-[#C6A667] transition"
+          >
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-[#C6A667]">
+                <Gift className="w-5 h-5" />
+                <span className="text-[11px] font-mono uppercase tracking-widest">{t('Bóc Sáp Vàng', 'Wax-Seal Card')}</span>
+              </div>
+              <h3 className="text-lg font-serif font-semibold text-white">
+                {t('Thiệp Mở Quà Tương Tác Sáp Vàng', 'Interactive Wax-Seal Gift Unboxing')}
+              </h3>
+              <p className="text-xs text-white/75 leading-relaxed">
+                {t(
+                  'Gửi tặng bạn bè & đối tác phong thư sáp vàng có hiệu ứng bóc tem, âm thanh mở quà và mã ưu đãi nhận ngay 1 chạm.',
+                  'Send friends & VIP partners a digital wax-seal envelope with tactile reveal chime & 1-tap gift claim.'
+                )}
+              </p>
+            </div>
+            <span className="text-xs font-semibold text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+              {t('Trải nghiệm mở quà ngay →', 'Try interactive unboxing →')}
+            </span>
+          </Link>
+        </div>
+      </section>
 
       {/* 3. FEATURED COFFEE COLLECTIONS */}
-      <section className="max-w-[1280px] mx-auto px-6 py-16 space-y-8">
+      <section id="featured-catalog" className="max-w-[1280px] mx-auto px-6 py-16 space-y-8 scroll-mt-32">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
@@ -1157,14 +1273,25 @@ export const HomePage: React.FC = () => {
               className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/8 dark:border-white/10 overflow-hidden flex flex-col justify-between group hover:-translate-y-0.5 transition-transform"
             >
               <div>
-                <Link to={localePath(`/product/${p.slug}`)} className="block aspect-[4/5] overflow-hidden bg-[#F8F5EF] dark:bg-[#0E1512]">
-                  <MediaImage
-                    imageKey={p.image_key}
-                    alt={lang === 'vi' ? p.name_vi : p.name_en}
-                    brandMark="bottom-left"
-                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                  />
-                </Link>
+                <div className="relative aspect-[4/5] overflow-hidden bg-[#F8F5EF] dark:bg-[#0E1512]">
+                  <Link to={localePath(`/product/${p.slug}`)} className="block w-full h-full">
+                    <MediaImage
+                      imageKey={p.image_key}
+                      alt={lang === 'vi' ? p.name_vi : p.name_en}
+                      brandMark="bottom-left"
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                    />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setQuickViewProduct(p)}
+                    aria-label={t('Xem nhanh sản phẩm', 'Quick view product')}
+                    className="absolute top-3 right-3 px-2.5 py-1.5 rounded-lg bg-[#0E1512]/80 hover:bg-[#00552B] text-white text-[11px] font-medium inline-flex items-center gap-1 backdrop-blur-xs transition cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>{t('Xem nhanh', 'Quick View')}</span>
+                  </button>
+                </div>
                 <div className="p-5 space-y-2">
                   <p className="text-[11px] font-mono uppercase tracking-wider text-[#00552B] dark:text-[#C6A667]">
                     {p.sku} · {localizeCoffeeType(p.coffee_type, lang)}
@@ -1951,6 +2078,8 @@ export const HomePage: React.FC = () => {
           ))}
         </div>
       </section>
+
+      <ProductQuickViewModal product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
     </div>
   );
 };

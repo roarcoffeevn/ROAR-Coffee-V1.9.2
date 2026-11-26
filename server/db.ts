@@ -823,12 +823,98 @@ export function initDatabase(): void {
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS coffee_subscriptions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
+      product_slug TEXT NOT NULL,
+      product_name_vi TEXT NOT NULL,
+      product_name_en TEXT NOT NULL,
+      variant_label TEXT NOT NULL DEFAULT '250g',
+      grind_type TEXT NOT NULL DEFAULT 'whole_bean',
+      quantity INTEGER NOT NULL DEFAULT 1,
+      frequency_days INTEGER NOT NULL DEFAULT 30,
+      unit_price_vnd INTEGER NOT NULL DEFAULT 0,
+      discount_pct INTEGER NOT NULL DEFAULT 12,
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'paused', 'cancelled')),
+      shipping_address TEXT DEFAULT '',
+      notes TEXT DEFAULT '',
+      next_delivery_date TEXT NOT NULL,
+      total_deliveries INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS roast_batches (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      batch_code TEXT UNIQUE NOT NULL,
+      product_slug TEXT NOT NULL,
+      product_name_vi TEXT NOT NULL,
+      product_name_en TEXT NOT NULL,
+      origin_region TEXT NOT NULL,
+      farm_partner TEXT NOT NULL DEFAULT '',
+      harvest_crop TEXT NOT NULL DEFAULT '2025/2026',
+      altitude_m TEXT NOT NULL DEFAULT '1,500m',
+      process_method TEXT NOT NULL DEFAULT 'Honey',
+      moisture_pct TEXT NOT NULL DEFAULT '11.8%',
+      roast_date TEXT NOT NULL,
+      roast_level TEXT NOT NULL DEFAULT 'Medium-Dark',
+      agtron_score TEXT NOT NULL DEFAULT '52',
+      roaster_master TEXT NOT NULL DEFAULT 'Nguyễn Hoàng Minh (Q-Grader)',
+      best_from_day INTEGER NOT NULL DEFAULT 4,
+      best_to_day INTEGER NOT NULL DEFAULT 45,
+      roast_curve_json TEXT NOT NULL DEFAULT '[]',
+      cupping_score REAL NOT NULL DEFAULT 84.5,
+      tasting_notes_vi TEXT DEFAULT '',
+      tasting_notes_en TEXT DEFAULT '',
+      coa_ref TEXT DEFAULT '',
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS referrals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      referrer_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      referee_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      referee_email TEXT NOT NULL,
+      referral_code TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'registered' CHECK(status IN ('registered', 'rewarded')),
+      referrer_reward_vnd INTEGER NOT NULL DEFAULT 50000,
+      referee_discount_vnd INTEGER NOT NULL DEFAULT 50000,
+      order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      rewarded_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS gift_unboxings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      gift_token TEXT UNIQUE NOT NULL,
+      sender_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      sender_name TEXT NOT NULL,
+      recipient_name TEXT NOT NULL,
+      message TEXT NOT NULL,
+      card_theme TEXT NOT NULL DEFAULT 'gold' CHECK(card_theme IN ('gold', 'emerald', 'cream')),
+      voucher_code TEXT DEFAULT 'ROARCOMBO12',
+      gift_summary_vi TEXT DEFAULT '',
+      gift_summary_en TEXT DEFAULT '',
+      product_slugs_json TEXT NOT NULL DEFAULT '[]',
+      audio_mood TEXT NOT NULL DEFAULT 'cafe',
+      opened_count INTEGER NOT NULL DEFAULT 0,
+      first_opened_at TEXT,
+      claimed_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_saga_profiles_seasonal ON saga_profiles(seasonal_score DESC, max_level DESC);
     CREATE INDEX IF NOT EXISTS idx_chat_channel_id ON realtime_chat_messages(channel, id DESC);
     CREATE INDEX IF NOT EXISTS idx_support_tickets_user ON support_tickets(user_id, updated_at DESC);
     CREATE INDEX IF NOT EXISTS idx_backups_user ON user_data_backups(user_id, id DESC);
     CREATE INDEX IF NOT EXISTS idx_inventory_logs_product ON inventory_logs(product_id, id DESC);
     CREATE INDEX IF NOT EXISTS idx_webauthn_user ON webauthn_credentials(user_id);
+    CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON coffee_subscriptions(user_id, status);
+    CREATE INDEX IF NOT EXISTS idx_roast_batches_slug ON roast_batches(product_slug, roast_date DESC);
+    CREATE INDEX IF NOT EXISTS idx_referrals_referrer ON referrals(referrer_user_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_gift_unboxings_token ON gift_unboxings(gift_token);
   `);
 
   ensureProductsSchemaUpgraded();
@@ -4086,6 +4172,263 @@ function runIncrementalMigrations(): void {
     if (row && (!row.image_key || legacyList.includes(row.image_key))) {
       db.prepare('UPDATE products SET image_key = ? WHERE id = ?').run(nextKey, row.id);
     }
+  }
+
+  // 16. Referral columns on users + unique referral code backfill
+  const userColsRef = (db.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>).map((c) => c.name);
+  if (!userColsRef.includes('referral_code')) {
+    db.exec("ALTER TABLE users ADD COLUMN referral_code TEXT DEFAULT ''");
+  }
+  if (!userColsRef.includes('referred_by_user_id')) {
+    db.exec('ALTER TABLE users ADD COLUMN referred_by_user_id INTEGER');
+  }
+  const usersMissingRef = db.prepare("SELECT id, member_code FROM users WHERE referral_code IS NULL OR TRIM(referral_code) = ''").all() as Array<{ id: number; member_code: string }>;
+  for (const u of usersMissingRef) {
+    const suffix = String(u.member_code || `U${u.id}`).replace(/[^A-Z0-9]/gi, '').slice(-5).toUpperCase();
+    const code = `ROAR-${suffix}${String(u.id).padStart(2, '0')}`;
+    db.prepare('UPDATE users SET referral_code = ? WHERE id = ?').run(code, u.id);
+  }
+
+  // 17. Upgrade product_reviews with photo + 4-axis sensory taste profile + reward flag
+  const reviewCols = (db.prepare('PRAGMA table_info(product_reviews)').all() as Array<{ name: string }>).map((c) => c.name);
+  if (!reviewCols.includes('photo_url')) db.exec("ALTER TABLE product_reviews ADD COLUMN photo_url TEXT DEFAULT ''");
+  if (!reviewCols.includes('brew_method')) db.exec("ALTER TABLE product_reviews ADD COLUMN brew_method TEXT DEFAULT ''");
+  if (!reviewCols.includes('score_body')) db.exec('ALTER TABLE product_reviews ADD COLUMN score_body INTEGER DEFAULT 4');
+  if (!reviewCols.includes('score_acidity')) db.exec('ALTER TABLE product_reviews ADD COLUMN score_acidity INTEGER DEFAULT 3');
+  if (!reviewCols.includes('score_aroma')) db.exec('ALTER TABLE product_reviews ADD COLUMN score_aroma INTEGER DEFAULT 5');
+  if (!reviewCols.includes('score_sweetness')) db.exec('ALTER TABLE product_reviews ADD COLUMN score_sweetness INTEGER DEFAULT 4');
+  if (!reviewCols.includes('points_awarded')) db.exec('ALTER TABLE product_reviews ADD COLUMN points_awarded INTEGER DEFAULT 0');
+
+  // 18. Seed Referral Welcome Voucher (ROARREF50K)
+  const hasRefPromo = db.prepare("SELECT id FROM promotions WHERE code = 'ROARREF50K'").get();
+  if (!hasRefPromo) {
+    db.prepare(`
+      INSERT INTO promotions (
+        code, title_vi, title_en, description_vi, description_en,
+        promo_type, discount_type, discount_value, max_discount, min_order_value,
+        eligible_category, start_date, end_date, usage_limit, per_customer_limit,
+        combinable, member_only, min_tier, terms_vi, terms_en, active
+      ) VALUES (?, ?, ?, ?, ?, 'referral', 'fixed', 50000, 50000, 200000, 'all', '2025-01-01', '2028-12-31', 5000, 1, 0, 1, '', ?, ?, 1)
+    `).run(
+      'ROARREF50K',
+      'Quà Giới Thiệu Bạn Bè — Giảm ngay 50.000₫',
+      'Friend Referral Welcome — Instant 50,000 VND OFF',
+      'Dành cho thành viên mới đăng ký qua liên kết giới thiệu từ bạn bè ROAR CLUB (đơn từ 200.000₫).',
+      'Exclusive 50,000 VND welcome reward for friends invited by ROAR CLUB members (orders from 200,000 VND).',
+      'Áp dụng 1 lần cho đơn hàng đầu tiên từ 200.000₫ của thành viên mới đăng ký qua mã giới thiệu.',
+      'Valid once on the first order from 200,000 VND for new members registered via a referral code.'
+    );
+  }
+
+  // 19. Seed live Roast Batches for Traceability Lookup (idempotent)
+  const todayDate = new Date();
+  const daysAgoIso = (d: number) => {
+    const dt = new Date(todayDate.getTime() - d * 86400000);
+    return dt.toISOString().slice(0, 10);
+  };
+  const standardCurveMediumDark = JSON.stringify([
+    { min: 0, tempC: 195, phase: 'Charge' },
+    { min: 1.5, tempC: 88, phase: 'Turning Point' },
+    { min: 4.5, tempC: 148, phase: 'Yellowing' },
+    { min: 7.5, tempC: 178, phase: 'Maillard' },
+    { min: 9.2, tempC: 196, phase: 'First Crack' },
+    { min: 11.4, tempC: 211, phase: 'Drop' },
+  ]);
+  const standardCurveLightMed = JSON.stringify([
+    { min: 0, tempC: 190, phase: 'Charge' },
+    { min: 1.4, tempC: 85, phase: 'Turning Point' },
+    { min: 4.2, tempC: 146, phase: 'Yellowing' },
+    { min: 7.0, tempC: 176, phase: 'Maillard' },
+    { min: 8.6, tempC: 194, phase: 'First Crack' },
+    { min: 10.1, tempC: 204, phase: 'Drop' },
+  ]);
+  const standardCurveDark = JSON.stringify([
+    { min: 0, tempC: 200, phase: 'Charge' },
+    { min: 1.5, tempC: 92, phase: 'Turning Point' },
+    { min: 4.8, tempC: 152, phase: 'Yellowing' },
+    { min: 8.0, tempC: 184, phase: 'Maillard' },
+    { min: 9.8, tempC: 199, phase: 'First Crack' },
+    { min: 12.2, tempC: 217, phase: 'Drop' },
+  ]);
+
+  const seedBatches = [
+    {
+      batch_code: 'ROAR-2611-SIG',
+      product_slug: 'signature-reserve',
+      product_name_vi: 'ROAR COFFEE SIGNATURE RESERVE',
+      product_name_en: 'ROAR COFFEE SIGNATURE RESERVE',
+      origin_region: 'Cầu Đất (Lâm Đồng) & Krông Pắk (Đắk Lắk)',
+      farm_partner: 'HTX Nông Trại Liên Kết ROAR Highland',
+      harvest_crop: 'Vụ mùa 2025/2026 · Hái chín 100%',
+      altitude_m: '1,450m – 1,620m',
+      process_method: 'Washed (CBU) & Fine Honey',
+      moisture_pct: '11.4%',
+      roast_date: daysAgoIso(5),
+      roast_level: 'Medium-Dark Reserve (Agtron 48)',
+      agtron_score: '48',
+      roaster_master: 'Nguyễn Hoàng Minh (SCA Roaster · Q-Grader)',
+      best_from_day: 5,
+      best_to_day: 50,
+      roast_curve_json: standardCurveMediumDark,
+      cupping_score: 86.5,
+      tasting_notes_vi: 'Cacao đen nguyên chất · Vani ấm · Quả sung sấy · Hậu vị nhung lụa kéo dài',
+      tasting_notes_en: 'Pure dark cacao · Warm vanilla bean · Dried fig · Silky lingering finish',
+      coa_ref: 'COA-RC-2026-SIG-048',
+    },
+    {
+      batch_code: 'ROAR-2611-PHN',
+      product_slug: 'roar-phin-heritage',
+      product_name_vi: 'ROAR COFFEE PHIN',
+      product_name_en: 'ROAR COFFEE PHIN',
+      origin_region: 'Buôn Ma Thuột & Cư M’gar (Đắk Lắk)',
+      farm_partner: 'Nông Hộ Bazan Đỏ Cư M’gar',
+      harvest_crop: 'Vụ mùa 2025/2026 · Sàng S18',
+      altitude_m: '650m – 820m',
+      process_method: 'Natural & Honey Phơi Giàn',
+      moisture_pct: '11.8%',
+      roast_date: daysAgoIso(3),
+      roast_level: 'Traditional Phin Medium-Dark',
+      agtron_score: '46',
+      roaster_master: 'Trần Quốc Bảo (Head Roaster)',
+      best_from_day: 3,
+      best_to_day: 45,
+      roast_curve_json: standardCurveDark,
+      cupping_score: 83.8,
+      tasting_notes_vi: 'Sô-cô-la đen · Hạt dẻ rang · Caramel đậm sánh · Dậy mùi khi pha sữa đá',
+      tasting_notes_en: 'Dark chocolate · Roasted hazelnut · Dense caramel · Ideal for iced milk coffee',
+      coa_ref: 'COA-RC-2026-PHN-019',
+    },
+    {
+      batch_code: 'ROAR-2611-DAM',
+      product_slug: 'roar-dam-bold',
+      product_name_vi: 'ROAR COFFEE ĐẬM',
+      product_name_en: 'ROAR COFFEE ĐẬM (BOLD EDITION)',
+      origin_region: 'Đắk Mil (Đắk Nông) & Ea H’leo (Đắk Lắk)',
+      farm_partner: 'Liên Minh Nông Trại Robusta S18 Tây Nguyên',
+      harvest_crop: 'Vụ mùa 2025/2026 · Fine Robusta',
+      altitude_m: '700m – 850m',
+      process_method: 'Honey Đỏ Chậm 18 Ngày',
+      moisture_pct: '11.7%',
+      roast_date: daysAgoIso(2),
+      roast_level: 'Bold Dark Roast',
+      agtron_score: '42',
+      roaster_master: 'Trần Quốc Bảo (Head Roaster)',
+      best_from_day: 3,
+      best_to_day: 40,
+      roast_curve_json: standardCurveDark,
+      cupping_score: 83.2,
+      tasting_notes_vi: 'Đậm mạnh tỉnh táo · Cacao đắng thanh · Mạch nha nướng · Hậu vị dày bản lĩnh',
+      tasting_notes_en: 'Commanding caffeine kick · Clean dark cocoa · Roasted malt · Bold full body',
+      coa_ref: 'COA-RC-2026-DAM-031',
+    },
+    {
+      batch_code: 'ROAR-2611-ESP',
+      product_slug: 'roar-espresso',
+      product_name_vi: 'ROAR COFFEE ESPRESSO',
+      product_name_en: 'ROAR COFFEE ESPRESSO',
+      origin_region: 'Lâm Hà & Bảo Lộc (Lâm Đồng)',
+      farm_partner: 'Vườn Mẫu Cao Nguyên Di Linh – Lâm Hà',
+      harvest_crop: 'Vụ mùa 2025/2026 · Sàng S18',
+      altitude_m: '1,100m – 1,450m',
+      process_method: 'Washed (CBU) + Honey Blend',
+      moisture_pct: '11.5%',
+      roast_date: daysAgoIso(6),
+      roast_level: 'Espresso Medium-Dark',
+      agtron_score: '52',
+      roaster_master: 'Nguyễn Hoàng Minh (SCA Roaster · Q-Grader)',
+      best_from_day: 5,
+      best_to_day: 45,
+      roast_curve_json: standardCurveMediumDark,
+      cupping_score: 85.0,
+      tasting_notes_vi: 'Crema dày ánh hổ phách · Hạnh nhân bơ · Đường nâu · Cân bằng hoàn hảo cho Latte',
+      tasting_notes_en: 'Tiger-stripe crema · Toasted almond · Brown sugar · Balanced for Espresso & Latte',
+      coa_ref: 'COA-RC-2026-ESP-022',
+    },
+    {
+      batch_code: 'ROAR-2611-ESG',
+      product_slug: 'roar-espresso-gold',
+      product_name_vi: 'ROAR COFFEE ESPRESSO GOLD',
+      product_name_en: 'ROAR COFFEE ESPRESSO GOLD',
+      origin_region: 'Cầu Đất (Đà Lạt) & Krông Năng',
+      farm_partner: 'Nông Trại Đặc Sản Cầu Đất 1.600m',
+      harvest_crop: 'Vụ mùa 2025/2026 · Bourbon & Catimor',
+      altitude_m: '1,550m – 1,650m',
+      process_method: 'Full Washed CBU 36h Fermentation',
+      moisture_pct: '11.3%',
+      roast_date: daysAgoIso(4),
+      roast_level: 'Precision Medium Espresso',
+      agtron_score: '56',
+      roaster_master: 'Nguyễn Hoàng Minh (SCA Roaster · Q-Grader)',
+      best_from_day: 5,
+      best_to_day: 50,
+      roast_curve_json: standardCurveLightMed,
+      cupping_score: 86.2,
+      tasting_notes_vi: 'Vỏ cam vàng · Hoa cà phê · Mật ong rừng · Sô-cô-la sữa thanh tao',
+      tasting_notes_en: 'Sweet orange zest · Coffee blossom · Wildflower honey · Silky milk chocolate',
+      coa_ref: 'COA-RC-2026-ESG-014',
+    },
+    {
+      batch_code: 'ROAR-2611-ARA',
+      product_slug: 'arabica-cau-dat-s18-roasted-beans',
+      product_name_vi: 'Cà Phê Hạt Rang Arabica Cầu Đất S18',
+      product_name_en: 'Cau Dat Arabica S18 Roasted Beans',
+      origin_region: 'Xuân Trường – Cầu Đất (Đà Lạt, Lâm Đồng)',
+      farm_partner: 'Nông Trại Cao Độ 1.600m Cầu Đất',
+      harvest_crop: 'Vụ mùa 2025/2026 · Hái chín tuyển tay',
+      altitude_m: '1,580m',
+      process_method: 'Full Washed (CBU)',
+      moisture_pct: '11.2%',
+      roast_date: daysAgoIso(4),
+      roast_level: 'Light-Medium Omni (Pour-Over / Cold Brew)',
+      agtron_score: '64',
+      roaster_master: 'Nguyễn Hoàng Minh (SCA Roaster · Q-Grader)',
+      best_from_day: 4,
+      best_to_day: 55,
+      roast_curve_json: standardCurveLightMed,
+      cupping_score: 86.8,
+      tasting_notes_vi: 'Hoa nhài trắng · Trà đào · Chanh vàng thanh mát · Hậu ngọt kéo dài sạch sẽ',
+      tasting_notes_en: 'White jasmine · Peach tea · Bright citrus acidity · Clean lingering sweetness',
+      coa_ref: 'COA-RC-2026-ARA-088',
+    },
+  ];
+
+  const checkBatch = db.prepare('SELECT id FROM roast_batches WHERE batch_code = ?');
+  const insertBatch = db.prepare(`
+    INSERT INTO roast_batches (
+      batch_code, product_slug, product_name_vi, product_name_en, origin_region, farm_partner,
+      harvest_crop, altitude_m, process_method, moisture_pct, roast_date, roast_level, agtron_score,
+      roaster_master, best_from_day, best_to_day, roast_curve_json, cupping_score,
+      tasting_notes_vi, tasting_notes_en, coa_ref, active
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+  `);
+  for (const b of seedBatches) {
+    if (!checkBatch.get(b.batch_code)) {
+      insertBatch.run(
+        b.batch_code, b.product_slug, b.product_name_vi, b.product_name_en, b.origin_region, b.farm_partner,
+        b.harvest_crop, b.altitude_m, b.process_method, b.moisture_pct, b.roast_date, b.roast_level, b.agtron_score,
+        b.roaster_master, b.best_from_day, b.best_to_day, b.roast_curve_json, b.cupping_score,
+        b.tasting_notes_vi, b.tasting_notes_en, b.coa_ref
+      );
+    }
+  }
+
+  // 20. Seed 1 demo interactive gift unboxing experience
+  const hasDemoGift = db.prepare("SELECT id FROM gift_unboxings WHERE gift_token = 'roar-reserve-gift-demo'").get();
+  if (!hasDemoGift) {
+    db.prepare(`
+      INSERT INTO gift_unboxings (
+        gift_token, sender_name, recipient_name, message, card_theme, voucher_code,
+        gift_summary_vi, gift_summary_en, product_slugs_json, audio_mood
+      ) VALUES (?, ?, ?, ?, 'gold', 'ROARCOMBO12', ?, ?, ?, 'cafe')
+    `).run(
+      'roar-reserve-gift-demo',
+      'ROAR COFFEE Atelier',
+      'Người bạn trân quý',
+      'Chúc bạn mỗi sáng thức dậy đều tràn đầy cảm hứng, bản lĩnh và tận hưởng trọn vẹn hương thơm cao nguyên Việt Nam trong từng giọt cà phê nguyên bản.',
+      'Hộp Quà Signature Reserve & Combo Sáng Bản Lĩnh (-12%)',
+      'Signature Reserve & Bold Morning Ritual Gift Set (-12%)',
+      JSON.stringify(['signature-reserve', 'roar-phin-heritage'])
+    );
   }
 }
 

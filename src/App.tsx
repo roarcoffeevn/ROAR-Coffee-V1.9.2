@@ -18,6 +18,7 @@ import { AdminCmsPage } from './pages/AdminCmsPage';
 import { ContactPage, LegalPage, OemExportPage, PartnersPage } from './pages/B2BPages';
 import { BrewingHandbookPage } from './pages/BrewingHandbookPage';
 import { CartPage, CheckoutPage, OrderTrackPage } from './pages/CartCheckoutPage';
+import { GiftUnboxingPage } from './pages/GiftUnboxingPage';
 import { GreenCoffeePage } from './pages/GreenCoffeePage';
 import { HomePage } from './pages/HomePage';
 import { JournalArticlePage, JournalPage, PromotionsPage } from './pages/JournalPromotionsPages';
@@ -25,7 +26,9 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { PersonalitiesPage } from './pages/PersonalitiesPage';
 import { PlayGamesPage } from './pages/PlayGamesPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
+import { RoastBatchTrackerPage } from './pages/RoastBatchTrackerPage';
 import { ShopPage } from './pages/ShopPage';
+import { SubscriptionPage } from './pages/SubscriptionPage';
 import {
   AboutPage,
   BrewingGuidePage,
@@ -179,6 +182,12 @@ function renderPublicRoutes() {
     <Route path="cart" element={<CartPage />} />
     <Route path="checkout" element={<CheckoutPage />} />
     <Route path="orders/track" element={<OrderTrackPage />} />
+    <Route path="subscriptions" element={<SubscriptionPage />} />
+    <Route path="giao-dinh-ky" element={<SubscriptionPage />} />
+    <Route path="trace" element={<RoastBatchTrackerPage />} />
+    <Route path="trace/:code" element={<RoastBatchTrackerPage />} />
+    <Route path="truy-xuat-me-rang" element={<RoastBatchTrackerPage />} />
+    <Route path="gift/:token" element={<GiftUnboxingPage />} />
     <Route path="account" element={<AccountPage />} />
     <Route path="contact" element={<ContactPage />} />
     <Route path="privacy" element={<LegalPage doc="privacy" />} />

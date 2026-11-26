@@ -281,7 +281,7 @@ app.get('/sitemap.xml', (_req, res) => {
 
 // ---------- AUTH ROUTES ----------
 app.post('/api/auth/register', (req, res) => {
-  const { email, password, fullName, phone, roleIntent, companyName } = req.body || {};
+  const { email, password, fullName, phone, roleIntent, companyName, referralCode } = req.body || {};
   if (!email || !password || !fullName) {
     res.status(400).json({ error: 'Missing required registration fields' });
     return;
@@ -299,12 +299,20 @@ app.post('/api/auth/register', (req, res) => {
 
   const role = roleIntent === 'b2b_partner' ? 'b2b_partner' : 'customer';
   const memberCode = `RC-${role === 'b2b_partner' ? 'B2B' : 'MEM'}-${Math.floor(100000 + Math.random() * 900000)}`;
+  const ownRefCode = `ROAR-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   const verificationToken = crypto.randomBytes(16).toString('hex');
+
+  const cleanRefInput = String(referralCode || '').trim().toUpperCase();
+  const referrerRow = cleanRefInput
+    ? (db
+        .prepare('SELECT id, full_name, email, referral_code FROM users WHERE UPPER(referral_code) = ?')
+        .get(cleanRefInput) as { id: number; full_name: string; email: string; referral_code: string } | undefined)
+    : undefined;
 
   const result = db
     .prepare(`
-      INSERT INTO users (email, password_hash, full_name, phone, role, member_code, tier, email_verified, verification_token, company_name)
-      VALUES (?, ?, ?, ?, ?, ?, 'ROAR Member', 0, ?, ?)
+      INSERT INTO users (email, password_hash, full_name, phone, role, member_code, tier, email_verified, verification_token, company_name, referral_code, referred_by_user_id)
+      VALUES (?, ?, ?, ?, ?, ?, 'ROAR Member', 0, ?, ?, ?, ?)
     `)
     .run(
       normalizedEmail,
@@ -314,28 +322,61 @@ app.post('/api/auth/register', (req, res) => {
       role,
       memberCode,
       verificationToken,
-      String(companyName || '').trim()
+      String(companyName || '').trim(),
+      ownRefCode,
+      referrerRow ? referrerRow.id : null
     );
 
   const userId = Number(result.lastInsertRowid);
-  const welcomePts = 50;
+  const welcomePts = referrerRow ? 80 : 50;
   db.prepare(`
     INSERT INTO points_ledger (user_id, entry_type, points, description_vi, description_en)
     VALUES (?, 'earn_available', ?, ?, ?)
   `).run(
     userId,
     welcomePts,
-    'Quà chào mừng thành viên mới đăng ký ROAR COFFEE®',
-    'Welcome bonus points on ROAR COFFEE® member registration'
+    referrerRow
+      ? `Quà chào mừng thành viên mới + Thưởng lời mời từ ${referrerRow.full_name}`
+      : 'Quà chào mừng thành viên mới đăng ký ROAR COFFEE®',
+    referrerRow
+      ? `Welcome bonus + Friend referral bonus from ${referrerRow.full_name}`
+      : 'Welcome bonus points on ROAR COFFEE® member registration'
   );
   createUserNotification(userId, {
     titleVi: `Chào mừng ${String(fullName).trim()} gia nhập ROAR CLUB!`,
     titleEn: `Welcome ${String(fullName).trim()} to ROAR CLUB!`,
-    messageVi: `Tài khoản thành viên ${memberCode} đã được ghi nhận vào hệ thống kèm ${welcomePts} điểm thưởng chào mừng.`,
-    messageEn: `Your member account (${memberCode}) is registered with ${welcomePts} welcome reward points.`,
+    messageVi: referrerRow
+      ? `Bạn nhận ${welcomePts} điểm thưởng & mã ROARREF50K giảm ngay 50.000₫ đơn đầu tiên từ lời mời của ${referrerRow.full_name}!`
+      : `Tài khoản thành viên ${memberCode} đã được ghi nhận vào hệ thống kèm ${welcomePts} điểm thưởng chào mừng.`,
+    messageEn: referrerRow
+      ? `You received ${welcomePts} welcome points & voucher ROARREF50K (50,000 VND OFF first order) invited by ${referrerRow.full_name}!`
+      : `Your member account (${memberCode}) is registered with ${welcomePts} welcome reward points.`,
     category: 'loyalty',
-    linkUrl: '/account?tab=rewards',
+    linkUrl: referrerRow ? '/shop' : '/account?tab=rewards',
   });
+
+  if (referrerRow) {
+    db.prepare(`
+      INSERT INTO referrals (referrer_user_id, referee_user_id, referee_email, referral_code, status, referrer_reward_vnd, referee_discount_vnd)
+      VALUES (?, ?, ?, ?, 'registered', 50000, 50000)
+    `).run(referrerRow.id, userId, normalizedEmail, referrerRow.referral_code);
+    db.prepare(`
+      INSERT INTO points_ledger (user_id, entry_type, points, description_vi, description_en)
+      VALUES (?, 'earn_available', 25, ?, ?)
+    `).run(
+      referrerRow.id,
+      `Thưởng +25 điểm khi bạn ${String(fullName).trim()} đăng ký qua mã mời`,
+      `+25 bonus points because ${String(fullName).trim()} joined via your invite`
+    );
+    createUserNotification(referrerRow.id, {
+      titleVi: `Bạn bè ${String(fullName).trim()} vừa nhận lời mời ROAR!`,
+      titleEn: `Your friend ${String(fullName).trim()} joined ROAR CLUB!`,
+      messageVi: `Bạn vừa được +25 điểm ngay lập tức. Khi ${String(fullName).trim()} hoàn tất đơn hàng đầu tiên, hệ thống sẽ tự động cộng thêm +50.000₫ vào Ví ROAR của bạn!`,
+      messageEn: `You earned +25 points instantly. Once ${String(fullName).trim()} places their first order, +50,000 VND will be credited automatically to your ROAR Wallet!`,
+      category: 'loyalty',
+      linkUrl: '/account?tab=rewards',
+    });
+  }
 
   const token = signSessionToken({ userId, email: normalizedEmail, role });
   setSessionCookie(req, res, token);
@@ -349,6 +390,7 @@ app.post('/api/auth/register', (req, res) => {
       phone: String(phone || '').trim(),
       role,
       memberCode,
+      referralCode: ownRefCode,
       tier: 'ROAR Member',
       emailVerified: false,
       verificationTokenPreview: verificationToken,
@@ -1582,33 +1624,124 @@ app.get('/api/products/:slug', (req, res) => {
 });
 
 app.post('/api/products/:slug/reviews', requireAuth, (req: AuthedRequest, res) => {
-  const { rating, comment } = req.body || {};
-  const product = db.prepare('SELECT id FROM products WHERE slug = ?').get(req.params.slug) as { id: number } | undefined;
+  const {
+    rating,
+    comment,
+    brewMethod,
+    scoreBody,
+    scoreAcidity,
+    scoreAroma,
+    scoreSweetness,
+    photoDataUrl,
+  } = req.body || {};
+  const product = db.prepare('SELECT id, name_vi, name_en FROM products WHERE slug = ?').get(req.params.slug) as
+    | { id: number; name_vi: string; name_en: string }
+    | undefined;
   if (!product) {
     res.status(404).json({ error: 'Product not found' });
     return;
   }
   const r = Number(rating);
   if (!Number.isInteger(r) || r < 1 || r > 5 || !comment || String(comment).trim().length < 5) {
-    res.status(400).json({ error: 'Valid rating (1-5) and comment required' });
+    res.status(400).json({ error: 'Valid rating (1-5) and comment (min 5 chars) required' });
     return;
   }
+
+  const clampSensory = (val: any, fallback: number) => {
+    const n = Math.round(Number(val));
+    return Number.isFinite(n) ? Math.max(1, Math.min(5, n)) : fallback;
+  };
+  const sBody = clampSensory(scoreBody, 4);
+  const sAcidity = clampSensory(scoreAcidity, 3);
+  const sAroma = clampSensory(scoreAroma, 5);
+  const sSweetness = clampSensory(scoreSweetness, 4);
+  const cleanBrew = String(brewMethod || '').trim().slice(0, 60);
+
+  let savedPhotoUrl = '';
+  if (typeof photoDataUrl === 'string' && photoDataUrl.trim()) {
+    const trimmedPhoto = photoDataUrl.trim();
+    const match = trimmedPhoto.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) {
+      res.status(400).json({ error: 'Ảnh đánh giá phải có định dạng JPG, PNG hoặc WebP hợp lệ.' });
+      return;
+    }
+    const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+    const buf = Buffer.from(match[2], 'base64');
+    if (buf.length > 2.5 * 1024 * 1024) {
+      res.status(400).json({ error: 'Dung lượng ảnh tối đa 2.5MB.' });
+      return;
+    }
+    const reviewUploadDir = path.resolve(process.cwd(), 'public', 'uploads', 'reviews');
+    fs.mkdirSync(reviewUploadDir, { recursive: true });
+    const fileName = `rev-${product.id}-${req.authUser!.userId}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
+    fs.writeFileSync(path.join(reviewUploadDir, fileName), buf);
+    savedPhotoUrl = `/uploads/reviews/${fileName}`;
+  }
+
   const user = db.prepare('SELECT full_name FROM users WHERE id = ?').get(req.authUser!.userId) as { full_name: string };
   const verifiedOrder = db
     .prepare(`
       SELECT o.id FROM orders o
       JOIN order_items oi ON oi.order_id = o.id
-      WHERE o.user_id = ? AND oi.product_id = ? AND o.order_status = 'Completed'
+      WHERE o.user_id = ? AND oi.product_id = ? AND o.order_status != 'Cancelled'
       LIMIT 1
     `)
     .get(req.authUser!.userId, product.id);
 
-  db.prepare(`
-    INSERT INTO product_reviews (product_id, user_id, author_name, rating, comment, verified_purchase)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `).run(product.id, req.authUser!.userId, user.full_name, r, String(comment).trim(), verifiedOrder ? 1 : 0);
+  // Award +30 ROAR points once per product when user submits a photo review
+  let pointsAwarded = 0;
+  if (savedPhotoUrl) {
+    const alreadyRewarded = db
+      .prepare('SELECT id FROM product_reviews WHERE product_id = ? AND user_id = ? AND points_awarded > 0 LIMIT 1')
+      .get(product.id, req.authUser!.userId);
+    if (!alreadyRewarded) {
+      pointsAwarded = 30;
+    }
+  }
 
-  res.status(201).json({ ok: true });
+  db.prepare(`
+    INSERT INTO product_reviews (
+      product_id, user_id, author_name, rating, comment, verified_purchase,
+      photo_url, brew_method, score_body, score_acidity, score_aroma, score_sweetness, points_awarded
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    product.id,
+    req.authUser!.userId,
+    user.full_name,
+    r,
+    String(comment).trim().slice(0, 1000),
+    verifiedOrder ? 1 : 0,
+    savedPhotoUrl,
+    cleanBrew,
+    sBody,
+    sAcidity,
+    sAroma,
+    sSweetness,
+    pointsAwarded
+  );
+
+  if (pointsAwarded > 0) {
+    db.prepare(`
+      INSERT INTO points_ledger (user_id, entry_type, points, description_vi, description_en)
+      VALUES (?, 'earn_available', ?, ?, ?)
+    `).run(
+      req.authUser!.userId,
+      pointsAwarded,
+      `Thưởng +${pointsAwarded} điểm đánh giá kèm ảnh thực tế (${product.name_vi})`,
+      `+${pointsAwarded} points for verified photo review (${product.name_en})`
+    );
+    createUserNotification(req.authUser!.userId, {
+      titleVi: `Cảm ơn đánh giá ảnh thật — Cộng ngay +${pointsAwarded} điểm ROAR!`,
+      titleEn: `Thanks for your photo review — +${pointsAwarded} ROAR points!`,
+      messageVi: `Ảnh ly cà phê & ghi chú gu vị cho ${product.name_vi} của bạn đã được đăng kèm +${pointsAwarded} điểm thưởng.`,
+      messageEn: `Your photo review and tasting scores for ${product.name_en} earned +${pointsAwarded} ROAR points.`,
+      category: 'loyalty',
+      linkUrl: `/product/${req.params.slug}`,
+    });
+  }
+
+  res.status(201).json({ ok: true, pointsAwarded, photoUrl: savedPhotoUrl });
 });
 
 // ---------- PROMOTIONS ----------
@@ -2383,6 +2516,62 @@ app.post('/api/orders', (req: AuthedRequest, res) => {
         },
       };
     }
+    // Trigger Referral Reward (+50,000 VND to referrer's ROAR Wallet) on referee's first order
+    try {
+      const buyerEmail = String(created.order.customerEmail || '').trim().toLowerCase();
+      const buyerUserId = req.authUser?.userId || created.newCustomerRecord?.id || null;
+      const pendingRef = db
+        .prepare(`
+          SELECT r.*, u.full_name AS referrer_name
+          FROM referrals r
+          JOIN users u ON u.id = r.referrer_user_id
+          WHERE r.status = 'registered'
+            AND ((? IS NOT NULL AND r.referee_user_id = ?) OR LOWER(TRIM(r.referee_email)) = ?)
+          LIMIT 1
+        `)
+        .get(buyerUserId, buyerUserId, buyerEmail) as any;
+
+      if (pendingRef && Number(pendingRef.referrer_user_id) !== Number(buyerUserId || 0)) {
+        const rewardVnd = Number(pendingRef.referrer_reward_vnd || 50000);
+        const updRef = db
+          .prepare("UPDATE referrals SET status = 'rewarded', order_id = ?, rewarded_at = datetime('now') WHERE id = ? AND status = 'registered'")
+          .run(created.order.orderId, pendingRef.id);
+        if (updRef.changes === 1) {
+          db.prepare('UPDATE users SET wallet_balance_vnd = wallet_balance_vnd + ? WHERE id = ?').run(
+            rewardVnd,
+            pendingRef.referrer_user_id
+          );
+          db.prepare(`
+            INSERT INTO wallet_transactions (user_id, tx_type, amount_vnd, bonus_vnd, bonus_pct, points_delta, note, reference_code)
+            VALUES (?, 'topup', ?, 0, 0, 50, ?, ?)
+          `).run(
+            pendingRef.referrer_user_id,
+            rewardVnd,
+            `Thưởng giới thiệu bạn bè đặt đơn đầu tiên (${created.order.orderNumber})`,
+            `REF-${created.order.orderNumber}`
+          );
+          db.prepare(`
+            INSERT INTO points_ledger (user_id, entry_type, points, description_vi, description_en)
+            VALUES (?, 'earn_available', 50, ?, ?)
+          `).run(
+            pendingRef.referrer_user_id,
+            `Thưởng +50 điểm giới thiệu đơn đầu tiên (${created.order.orderNumber})`,
+            `+50 bonus points for friend referral first order (${created.order.orderNumber})`
+          );
+          createUserNotification(pendingRef.referrer_user_id, {
+            titleVi: `Cộng +${rewardVnd.toLocaleString('vi-VN')}₫ vào Ví ROAR từ lời mời bạn bè!`,
+            titleEn: `+${rewardVnd.toLocaleString('vi-VN')} VND credited to your ROAR Wallet from referral!`,
+            messageVi: `Bạn bè của bạn vừa hoàn tất đơn đầu tiên ${created.order.orderNumber}. Hệ thống đã cộng tự động +${rewardVnd.toLocaleString('vi-VN')}₫ vào Ví ROAR & +50 điểm thưởng!`,
+            messageEn: `Your invited friend completed order ${created.order.orderNumber}. +${rewardVnd.toLocaleString('vi-VN')} VND has been added to your ROAR Wallet + 50 points!`,
+            category: 'loyalty',
+            linkUrl: '/account?tab=wallet',
+          });
+        }
+      }
+    } catch {
+      // non-fatal referral bonus hook
+    }
+
     dispatchOrderConfirmationEmail({
       customerEmail: created.order.customerEmail,
       customerName: String(customerName).trim(),
@@ -7873,6 +8062,510 @@ app.post('/api/admin/crm/run-all', requirePermission('customers'), (req: AuthedR
     totalSent,
   });
   res.json({ ok: true, rulesRun: activeRules.length, totalMatched, totalSent });
+});
+
+// ---------- COFFEE SUBSCRIPTIONS (GIAO CÀ PHÊ ĐỊNH KỲ) ----------
+function computeSubscriptionDiscount(frequencyDays: number): number {
+  if (frequencyDays <= 14) return 15;
+  if (frequencyDays <= 30) return 12;
+  return 10;
+}
+
+function addDaysIso(days: number): string {
+  return new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+}
+
+app.get('/api/subscriptions', requireAuth, (req: AuthedRequest, res) => {
+  const rows = db
+    .prepare(`
+      SELECT s.*, p.image_key, p.sku
+      FROM coffee_subscriptions s
+      LEFT JOIN products p ON p.slug = s.product_slug
+      WHERE s.user_id = ?
+      ORDER BY CASE s.status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END, s.id DESC
+    `)
+    .all(req.authUser!.userId);
+  res.json({ subscriptions: rows });
+});
+
+app.post('/api/subscriptions', requireAuth, (req: AuthedRequest, res) => {
+  const { productSlug, variantLabel, grindType, quantity, frequencyDays, shippingAddress, notes } = req.body || {};
+  const product = db.prepare("SELECT * FROM products WHERE slug = ? AND status != 'draft'").get(String(productSlug || '')) as any;
+  if (!product) {
+    res.status(404).json({ error: 'Không tìm thấy sản phẩm để đăng ký giao định kỳ.' });
+    return;
+  }
+  const freq = [14, 30, 45].includes(Number(frequencyDays)) ? Number(frequencyDays) : 30;
+  const qty = Math.max(1, Math.min(20, Math.round(Number(quantity || 1))));
+  const discountPct = computeSubscriptionDiscount(freq);
+  const variants = JSON.parse(product.variants_json || '[]') as Array<{ label: string; priceVnd: number }>;
+  const matchedVariant = variants.find((v) => v.label === variantLabel) || variants[0];
+  const unitPriceVnd = Number(matchedVariant?.priceVnd || product.price_vnd || 0);
+  const cleanGrind = ['whole_bean', 'phin', 'espresso', 'pourover', 'coldbrew'].includes(String(grindType))
+    ? String(grindType)
+    : 'whole_bean';
+  const nextDate = addDaysIso(2);
+
+  const info = db
+    .prepare(`
+      INSERT INTO coffee_subscriptions (
+        user_id, product_id, product_slug, product_name_vi, product_name_en,
+        variant_label, grind_type, quantity, frequency_days, unit_price_vnd, discount_pct,
+        status, shipping_address, notes, next_delivery_date
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)
+    `)
+    .run(
+      req.authUser!.userId,
+      product.id,
+      product.slug,
+      product.name_vi,
+      product.name_en,
+      matchedVariant?.label || String(variantLabel || '250g'),
+      cleanGrind,
+      qty,
+      freq,
+      unitPriceVnd,
+      discountPct,
+      String(shippingAddress || '').trim().slice(0, 300),
+      String(notes || '').trim().slice(0, 300),
+      nextDate
+    );
+
+  db.prepare(`
+    INSERT INTO points_ledger (user_id, entry_type, points, description_vi, description_en)
+    VALUES (?, 'earn_available', 25, ?, ?)
+  `).run(
+    req.authUser!.userId,
+    `Thưởng +25 điểm kích hoạt Gói Giao Định Kỳ (${product.name_vi})`,
+    `+25 points for starting ROAR Coffee Subscription (${product.name_en})`
+  );
+  createUserNotification(req.authUser!.userId, {
+    titleVi: `Kích hoạt Gói Giao Định Kỳ -${discountPct}% thành công!`,
+    titleEn: `ROAR Coffee Subscription (-${discountPct}%) Activated!`,
+    messageVi: `Mẻ rang mới ${product.name_vi} (${qty} gói · chu kỳ ${freq} ngày) dự kiến giao kỳ đầu ngày ${nextDate} kèm Freeship & +25 điểm thưởng.`,
+    messageEn: `Fresh roast ${product.name_en} (${qty}× every ${freq} days) scheduled for ${nextDate} with Free Shipping & +25 bonus points.`,
+    category: 'order',
+    linkUrl: '/account?tab=dashboard',
+  });
+
+  const created = db.prepare('SELECT * FROM coffee_subscriptions WHERE id = ?').get(info.lastInsertRowid);
+  res.status(201).json({ ok: true, subscription: created });
+});
+
+app.patch('/api/subscriptions/:id', requireAuth, (req: AuthedRequest, res) => {
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT * FROM coffee_subscriptions WHERE id = ? AND user_id = ?').get(id, req.authUser!.userId) as any;
+  if (!existing) {
+    res.status(404).json({ error: 'Subscription not found' });
+    return;
+  }
+  const { status, frequencyDays, grindType, quantity, shippingAddress, action } = req.body || {};
+  let nextStatus = existing.status;
+  let nextFreq = existing.frequency_days;
+  let nextDiscount = existing.discount_pct;
+  let nextGrind = existing.grind_type;
+  let nextQty = existing.quantity;
+  let nextDelivery = existing.next_delivery_date;
+  let totalDeliveries = Number(existing.total_deliveries || 0);
+
+  if (['active', 'paused', 'cancelled'].includes(String(status))) {
+    nextStatus = String(status);
+  }
+  if ([14, 30, 45].includes(Number(frequencyDays))) {
+    nextFreq = Number(frequencyDays);
+    nextDiscount = computeSubscriptionDiscount(nextFreq);
+  }
+  if (['whole_bean', 'phin', 'espresso', 'pourover', 'coldbrew'].includes(String(grindType))) {
+    nextGrind = String(grindType);
+  }
+  if (quantity !== undefined) {
+    nextQty = Math.max(1, Math.min(20, Math.round(Number(quantity))));
+  }
+  if (action === 'skip_cycle') {
+    const baseMs = Date.parse(existing.next_delivery_date) || Date.now();
+    nextDelivery = new Date(baseMs + nextFreq * 86400000).toISOString().slice(0, 10);
+  } else if (action === 'deliver_now') {
+    nextDelivery = addDaysIso(nextFreq);
+    totalDeliveries += 1;
+    createUserNotification(req.authUser!.userId, {
+      titleVi: `Đang chuẩn bị rang giao ngay: ${existing.product_name_vi}`,
+      titleEn: `Roasting Your Immediate Refill: ${existing.product_name_en}`,
+      messageVi: `Yêu cầu giao kỳ tiếp theo sớm đã được ghi nhận. Kỳ định kỳ kế tiếp sẽ tự động dời sang ${nextDelivery}.`,
+      messageEn: `Immediate delivery request confirmed. Next scheduled cycle shifts to ${nextDelivery}.`,
+      category: 'order',
+      linkUrl: '/subscriptions',
+    });
+  }
+
+  db.prepare(`
+    UPDATE coffee_subscriptions
+    SET status = ?, frequency_days = ?, discount_pct = ?, grind_type = ?, quantity = ?,
+        shipping_address = ?, next_delivery_date = ?, total_deliveries = ?, updated_at = datetime('now')
+    WHERE id = ?
+  `).run(
+    nextStatus,
+    nextFreq,
+    nextDiscount,
+    nextGrind,
+    nextQty,
+    shippingAddress !== undefined ? String(shippingAddress).trim().slice(0, 300) : existing.shipping_address,
+    nextDelivery,
+    totalDeliveries,
+    id
+  );
+
+  const updated = db.prepare('SELECT * FROM coffee_subscriptions WHERE id = ?').get(id);
+  res.json({ ok: true, subscription: updated });
+});
+
+app.get('/api/admin/subscriptions', requirePermission('orders'), (_req, res) => {
+  const rows = db
+    .prepare(`
+      SELECT s.*, u.full_name, u.email, u.phone, u.tier
+      FROM coffee_subscriptions s
+      JOIN users u ON u.id = s.user_id
+      ORDER BY s.id DESC
+      LIMIT 150
+    `)
+    .all();
+  res.json({ subscriptions: rows });
+});
+
+app.patch('/api/admin/subscriptions/:id', requirePermission('orders'), (req: AuthedRequest, res) => {
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT * FROM coffee_subscriptions WHERE id = ?').get(id) as any;
+  if (!existing) {
+    res.status(404).json({ error: 'Subscription not found' });
+    return;
+  }
+  const { status, dispatchNow } = req.body || {};
+  const nextStatus = ['active', 'paused', 'cancelled'].includes(String(status)) ? String(status) : existing.status;
+  const nextDelivery = dispatchNow ? addDaysIso(Number(existing.frequency_days || 30)) : existing.next_delivery_date;
+  const nextCount = dispatchNow ? Number(existing.total_deliveries || 0) + 1 : Number(existing.total_deliveries || 0);
+  db.prepare(`
+    UPDATE coffee_subscriptions
+    SET status = ?, next_delivery_date = ?, total_deliveries = ?, updated_at = datetime('now')
+    WHERE id = ?
+  `).run(nextStatus, nextDelivery, nextCount, id);
+  if (dispatchNow) {
+    createUserNotification(existing.user_id, {
+      titleVi: `Mẻ cà phê định kỳ #${nextCount} đang được giao tới bạn!`,
+      titleEn: `Subscription Batch #${nextCount} Dispatched!`,
+      messageVi: `ROAR COFFEE vừa xuất kho mẻ rang tươi ${existing.product_name_vi} (${existing.quantity} gói). Kỳ tiếp theo dự kiến: ${nextDelivery}.`,
+      messageEn: `Your fresh roast ${existing.product_name_en} (${existing.quantity}×) is on its way. Next scheduled delivery: ${nextDelivery}.`,
+      category: 'order',
+      linkUrl: '/subscriptions',
+    });
+  }
+  res.json({ ok: true });
+});
+
+// ---------- ROAST BATCH TRACEABILITY (TRUY XUẤT MẺ RANG & MÃ LÔ) ----------
+function enrichRoastBatch(row: any) {
+  if (!row) return null;
+  const roastMs = Date.parse(row.roast_date);
+  const daysSinceRoast = Number.isFinite(roastMs) ? Math.max(0, Math.floor((Date.now() - roastMs) / 86400000)) : 0;
+  const fromDay = Number(row.best_from_day || 4);
+  const toDay = Number(row.best_to_day || 45);
+  let freshnessStage: 'degassing' | 'peak' | 'mature' = 'peak';
+  let freshnessLabelVi = 'Đang ở Đỉnh Hương Vị — Pha ngon nhất ngay hôm nay';
+  let freshnessLabelEn = 'Peak Flavor Window — Brew at Optimal Aroma Today';
+  if (daysSinceRoast < fromDay) {
+    freshnessStage = 'degassing';
+    freshnessLabelVi = `Đang xả khí CO₂ tự nhiên (ngon nhất sau ${fromDay - daysSinceRoast} ngày nữa)`;
+    freshnessLabelEn = `Natural CO₂ degassing (peak opens in ${fromDay - daysSinceRoast} days)`;
+  } else if (daysSinceRoast > toDay) {
+    freshnessStage = 'mature';
+    freshnessLabelVi = 'Mẻ ổn định — Phù hợp pha Cold Brew / Sữa đá êm dịu';
+    freshnessLabelEn = 'Mellowed lot — Smooth for Cold Brew & Iced Milk Coffee';
+  }
+  let curve: Array<{ min: number; tempC: number; phase: string }> = [];
+  try {
+    curve = JSON.parse(row.roast_curve_json || '[]');
+  } catch {
+    curve = [];
+  }
+  return {
+    ...row,
+    daysSinceRoast,
+    freshnessStage,
+    freshnessLabelVi,
+    freshnessLabelEn,
+    roastCurve: curve,
+  };
+}
+
+app.get('/api/roast-batches', (_req, res) => {
+  const rows = db
+    .prepare('SELECT * FROM roast_batches WHERE active = 1 ORDER BY roast_date DESC, id DESC LIMIT 40')
+    .all() as any[];
+  res.json({ batches: rows.map(enrichRoastBatch) });
+});
+
+app.get('/api/roast-batches/by-product/:slug', (req, res) => {
+  const row = db
+    .prepare('SELECT * FROM roast_batches WHERE product_slug = ? AND active = 1 ORDER BY roast_date DESC, id DESC LIMIT 1')
+    .get(req.params.slug) as any;
+  res.json({ batch: enrichRoastBatch(row) });
+});
+
+app.get('/api/roast-batches/:code', (req, res) => {
+  const q = String(req.params.code || '').trim().toUpperCase();
+  const row = db
+    .prepare('SELECT * FROM roast_batches WHERE UPPER(batch_code) = ? OR LOWER(product_slug) = LOWER(?) ORDER BY roast_date DESC LIMIT 1')
+    .get(q, q) as any;
+  if (!row) {
+    res.status(404).json({ error: 'Không tìm thấy mã lô rang này trong hệ thống ROAR COFFEE.' });
+    return;
+  }
+  res.json({ batch: enrichRoastBatch(row) });
+});
+
+app.get('/api/admin/roast-batches', requirePermission('products'), (_req, res) => {
+  const rows = db.prepare('SELECT * FROM roast_batches ORDER BY roast_date DESC, id DESC LIMIT 100').all() as any[];
+  res.json({ batches: rows.map(enrichRoastBatch) });
+});
+
+app.post('/api/admin/roast-batches', requirePermission('products'), (req: AuthedRequest, res) => {
+  const b = req.body || {};
+  const batchCode = String(b.batch_code || '').trim().toUpperCase();
+  if (!batchCode || !b.product_slug || !b.roast_date) {
+    res.status(400).json({ error: 'Mã lô (batch_code), sản phẩm và ngày rang là bắt buộc.' });
+    return;
+  }
+  const prod = db.prepare('SELECT name_vi, name_en FROM products WHERE slug = ?').get(String(b.product_slug)) as any;
+  const defaultCurve = [
+    { min: 0, tempC: 195, phase: 'Charge' },
+    { min: 1.5, tempC: 88, phase: 'Turning Point' },
+    { min: 4.5, tempC: 148, phase: 'Yellowing' },
+    { min: 7.5, tempC: 178, phase: 'Maillard' },
+    { min: 9.2, tempC: 196, phase: 'First Crack' },
+    { min: 11.2, tempC: 210, phase: 'Drop' },
+  ];
+  try {
+    const info = db
+      .prepare(`
+        INSERT INTO roast_batches (
+          batch_code, product_slug, product_name_vi, product_name_en, origin_region, farm_partner,
+          harvest_crop, altitude_m, process_method, moisture_pct, roast_date, roast_level, agtron_score,
+          roaster_master, best_from_day, best_to_day, roast_curve_json, cupping_score,
+          tasting_notes_vi, tasting_notes_en, coa_ref, active
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+      `)
+      .run(
+        batchCode,
+        String(b.product_slug).trim(),
+        String(b.product_name_vi || prod?.name_vi || b.product_slug).trim(),
+        String(b.product_name_en || prod?.name_en || b.product_slug).trim(),
+        String(b.origin_region || 'Tây Nguyên Việt Nam').trim(),
+        String(b.farm_partner || 'Nông trại liên kết ROAR').trim(),
+        String(b.harvest_crop || 'Vụ mùa 2025/2026').trim(),
+        String(b.altitude_m || '1,450m').trim(),
+        String(b.process_method || 'Honey / CBU').trim(),
+        String(b.moisture_pct || '11.5%').trim(),
+        String(b.roast_date).trim(),
+        String(b.roast_level || 'Medium-Dark').trim(),
+        String(b.agtron_score || '50').trim(),
+        String(b.roaster_master || 'Nguyễn Hoàng Minh (Q-Grader)').trim(),
+        Number(b.best_from_day || 4),
+        Number(b.best_to_day || 45),
+        JSON.stringify(Array.isArray(b.roastCurve) && b.roastCurve.length >= 3 ? b.roastCurve : defaultCurve),
+        Number(b.cupping_score || 85.0),
+        String(b.tasting_notes_vi || '').trim(),
+        String(b.tasting_notes_en || '').trim(),
+        String(b.coa_ref || `COA-${batchCode}`).trim()
+      );
+    logAudit(req.authUser!.userId, req.authUser!.email, 'CREATE_ROAST_BATCH', 'roast_batches', Number(info.lastInsertRowid), { batchCode });
+    res.status(201).json({ ok: true, id: Number(info.lastInsertRowid) });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message?.includes('UNIQUE') ? 'Mã lô rang đã tồn tại.' : 'Không thể tạo lô rang.' });
+  }
+});
+
+app.delete('/api/admin/roast-batches/:id', requirePermission('products'), (req: AuthedRequest, res) => {
+  const id = Number(req.params.id);
+  db.prepare('DELETE FROM roast_batches WHERE id = ?').run(id);
+  logAudit(req.authUser!.userId, req.authUser!.email, 'DELETE_ROAST_BATCH', 'roast_batches', id, {});
+  res.json({ ok: true });
+});
+
+// ---------- REFERRAL PROGRAM (MỜI BẠN BÈ NHẬN QUÀ ĐÔI) ----------
+app.get('/api/referrals/validate/:code', (req, res) => {
+  const code = String(req.params.code || '').trim().toUpperCase();
+  const row = db
+    .prepare('SELECT full_name, referral_code FROM users WHERE UPPER(referral_code) = ?')
+    .get(code) as { full_name: string; referral_code: string } | undefined;
+  if (!row) {
+    res.status(404).json({ valid: false });
+    return;
+  }
+  const parts = String(row.full_name || 'Thành viên ROAR').trim().split(/\s+/);
+  const maskedName = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : parts[0];
+  res.json({
+    valid: true,
+    referralCode: row.referral_code,
+    referrerName: maskedName,
+    discountVnd: 50000,
+    voucherCode: 'ROARREF50K',
+  });
+});
+
+app.get('/api/account/referral', requireAuth, (req: AuthedRequest, res) => {
+  let u = db.prepare('SELECT id, member_code, referral_code FROM users WHERE id = ?').get(req.authUser!.userId) as any;
+  if (u && !u.referral_code) {
+    const newCode = `ROAR-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    db.prepare('UPDATE users SET referral_code = ? WHERE id = ?').run(newCode, u.id);
+    u.referral_code = newCode;
+  }
+  const list = db
+    .prepare(`
+      SELECT r.id, r.referee_email, r.status, r.referrer_reward_vnd, r.created_at, r.rewarded_at,
+             COALESCE(u2.full_name, r.referee_email) AS referee_name
+      FROM referrals r
+      LEFT JOIN users u2 ON u2.id = r.referee_user_id
+      WHERE r.referrer_user_id = ?
+      ORDER BY r.id DESC
+      LIMIT 50
+    `)
+    .all(req.authUser!.userId) as any[];
+
+  const rewardedCount = list.filter((x) => x.status === 'rewarded').length;
+  const totalEarnedVnd = list
+    .filter((x) => x.status === 'rewarded')
+    .reduce((sum, x) => sum + Number(x.referrer_reward_vnd || 0), 0);
+
+  res.json({
+    referralCode: u?.referral_code || '',
+    sharePath: `/account?ref=${encodeURIComponent(u?.referral_code || '')}`,
+    rewardPerOrderVnd: 50000,
+    friendDiscountVnd: 50000,
+    friendVoucherCode: 'ROARREF50K',
+    totalInvited: list.length,
+    rewardedCount,
+    totalEarnedVnd,
+    referrals: list,
+  });
+});
+
+app.get('/api/admin/referrals', requirePermission('customers'), (_req, res) => {
+  const rows = db
+    .prepare(`
+      SELECT r.*, u1.full_name AS referrer_name, u1.email AS referrer_email,
+             COALESCE(u2.full_name, r.referee_email) AS referee_name
+      FROM referrals r
+      JOIN users u1 ON u1.id = r.referrer_user_id
+      LEFT JOIN users u2 ON u2.id = r.referee_user_id
+      ORDER BY r.id DESC
+      LIMIT 100
+    `)
+    .all();
+  res.json({ referrals: rows });
+});
+
+// ---------- INTERACTIVE GIFT UNBOXING (MỞ QUÀ TẶNG TƯƠNG TÁC) ----------
+app.post('/api/gifts/unboxing', (req: AuthedRequest, res) => {
+  const { senderName, recipientName, message, cardTheme, voucherCode, giftSummaryVi, giftSummaryEn, productSlugs, audioMood } = req.body || {};
+  const cleanRecipient = String(recipientName || '').trim().slice(0, 80);
+  const cleanSender = String(senderName || '').trim().slice(0, 80) || 'Người bạn từ ROAR COFFEE';
+  const cleanMsg = String(message || '').trim().slice(0, 500);
+  if (!cleanRecipient || cleanMsg.length < 3) {
+    res.status(400).json({ error: 'Vui lòng nhập tên người nhận và lời chúc.' });
+    return;
+  }
+  const theme = ['gold', 'emerald', 'cream'].includes(String(cardTheme)) ? String(cardTheme) : 'gold';
+  const mood = ['cafe', 'rain', 'lofi'].includes(String(audioMood)) ? String(audioMood) : 'cafe';
+  const slugs = Array.isArray(productSlugs) ? productSlugs.map((s: any) => String(s).trim()).filter(Boolean).slice(0, 4) : [];
+  const token = `roar-gift-${crypto.randomBytes(6).toString('hex')}`;
+
+  db.prepare(`
+    INSERT INTO gift_unboxings (
+      gift_token, sender_user_id, sender_name, recipient_name, message, card_theme,
+      voucher_code, gift_summary_vi, gift_summary_en, product_slugs_json, audio_mood
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    token,
+    req.authUser?.userId || null,
+    cleanSender,
+    cleanRecipient,
+    cleanMsg,
+    theme,
+    String(voucherCode || 'ROARCOMBO12').trim().toUpperCase().slice(0, 32),
+    String(giftSummaryVi || 'Combo Quà Tặng ROAR COFFEE Đặc Sản').trim().slice(0, 160),
+    String(giftSummaryEn || 'ROAR COFFEE Specialty Gift Set').trim().slice(0, 160),
+    JSON.stringify(slugs),
+    mood
+  );
+
+  res.status(201).json({
+    ok: true,
+    giftToken: token,
+    sharePath: `/gift/${token}`,
+  });
+});
+
+app.get('/api/gifts/unboxing/:token', (req, res) => {
+  const token = String(req.params.token || '').trim();
+  const row = db.prepare('SELECT * FROM gift_unboxings WHERE gift_token = ?').get(token) as any;
+  if (!row) {
+    res.status(404).json({ error: 'Không tìm thấy thiệp quà tặng này.' });
+    return;
+  }
+  db.prepare(`
+    UPDATE gift_unboxings
+    SET opened_count = opened_count + 1,
+        first_opened_at = COALESCE(first_opened_at, datetime('now'))
+    WHERE id = ?
+  `).run(row.id);
+
+  let slugs: string[] = [];
+  try {
+    slugs = JSON.parse(row.product_slugs_json || '[]');
+  } catch {
+    slugs = [];
+  }
+  const products = slugs.length
+    ? (db
+        .prepare(`SELECT id, slug, sku, name_vi, name_en, subtitle_vi, subtitle_en, price_vnd, price_usd, image_key, variants_json FROM products WHERE slug IN (${slugs.map(() => '?').join(',')})`)
+        .all(...slugs) as any[]
+      ).map((p) => ({
+        ...p,
+        variants: JSON.parse(p.variants_json || '[]'),
+      }))
+    : [];
+
+  res.json({
+    gift: {
+      giftToken: row.gift_token,
+      senderName: row.sender_name,
+      recipientName: row.recipient_name,
+      message: row.message,
+      cardTheme: row.card_theme,
+      voucherCode: row.voucher_code,
+      giftSummaryVi: row.gift_summary_vi,
+      giftSummaryEn: row.gift_summary_en,
+      audioMood: row.audio_mood,
+      openedCount: Number(row.opened_count || 0) + 1,
+      claimedAt: row.claimed_at,
+      createdAt: row.created_at,
+      products,
+    },
+  });
+});
+
+app.post('/api/gifts/unboxing/:token/claim', (req, res) => {
+  const token = String(req.params.token || '').trim();
+  const row = db.prepare('SELECT id, voucher_code FROM gift_unboxings WHERE gift_token = ?').get(token) as any;
+  if (!row) {
+    res.status(404).json({ error: 'Gift not found' });
+    return;
+  }
+  db.prepare("UPDATE gift_unboxings SET claimed_at = COALESCE(claimed_at, datetime('now')) WHERE id = ?").run(row.id);
+  res.json({ ok: true, voucherCode: row.voucher_code || 'ROARCOMBO12' });
+});
+
+app.get('/api/admin/gifts/unboxings', requirePermission('promotions'), (_req, res) => {
+  const rows = db.prepare('SELECT * FROM gift_unboxings ORDER BY id DESC LIMIT 100').all();
+  res.json({ gifts: rows });
 });
 
 app.get('/api/health', (_req, res) => {

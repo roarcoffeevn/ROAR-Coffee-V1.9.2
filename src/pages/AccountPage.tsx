@@ -32,6 +32,10 @@ export const AccountPage: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [roleIntent, setRoleIntent] = useState<'customer' | 'b2b_partner'>('customer');
   const [companyName, setCompanyName] = useState('');
+  const [referralCodeInput, setReferralCodeInput] = useState('');
+  const [referralPreview, setReferralPreview] = useState<{ referrerName: string; voucherCode: string } | null>(null);
+  const [referralHub, setReferralHub] = useState<any>(null);
+  const [mySubscriptions, setMySubscriptions] = useState<any[]>([]);
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [resetStep, setResetStep] = useState<'request' | 'confirm'>('request');
@@ -258,7 +262,36 @@ export const AccountPage: React.FC = () => {
       setEditName(d.user.full_name || '');
       setEditPhone(d.user.phone || '');
     }
+    apiFetch('/api/account/referral')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setReferralHub(d);
+      })
+      .catch(() => {});
+    apiFetch('/api/subscriptions')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (Array.isArray(d?.subscriptions)) setMySubscriptions(d.subscriptions);
+      })
+      .catch(() => {});
   };
+
+  useEffect(() => {
+    const refParam = searchParams.get('ref');
+    if (refParam && !user) {
+      const cleanRef = refParam.trim().toUpperCase();
+      setReferralCodeInput(cleanRef);
+      setAuthMode('register');
+      apiFetch(`/api/referrals/validate/${encodeURIComponent(cleanRef)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.valid) {
+            setReferralPreview({ referrerName: d.referrerName, voucherCode: d.voucherCode });
+          }
+        })
+        .catch(() => {});
+    }
+  }, [searchParams, user, apiFetch]);
 
   useEffect(() => {
     const qTab = searchParams.get('tab');
@@ -360,12 +393,24 @@ export const AccountPage: React.FC = () => {
     const res = await apiFetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, fullName, phone, roleIntent, companyName }),
+      body: JSON.stringify({
+        email,
+        password,
+        fullName,
+        phone,
+        roleIntent,
+        companyName,
+        referralCode: referralCodeInput.trim() || undefined,
+      }),
     });
     const d = await res.json().catch(() => ({}));
     if (res.ok && d.user) {
       setAuthSession(d.user, d.token);
-      showToast(t('Tạo tài khoản ROAR Member thành công!', 'Welcome to ROAR COFFEE Members!'));
+      showToast(
+        referralCodeInput.trim()
+          ? t('Đăng ký thành công! Bạn nhận ngay +80 điểm & mã ROARREF50K (-50.000₫ đơn đầu).', 'Welcome! You earned +80 pts & ROARREF50K (-50,000 VND first order).')
+          : t('Tạo tài khoản ROAR Member thành công!', 'Welcome to ROAR COFFEE Members!')
+      );
     } else {
       showToast(d.error || t('Đăng ký thất bại', 'Registration failed'));
     }
@@ -812,6 +857,26 @@ export const AccountPage: React.FC = () => {
                 <label className="block text-xs font-medium mb-1">{t('Mật khẩu (tối thiểu 8 ký tự) *', 'Password (min 8 chars) *')}</label>
                 <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full border border-[#202020]/15 dark:border-white/15 dark:bg-[#0E1512] rounded px-3 py-2" />
               </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">
+                  {t('Mã giới thiệu từ bạn bè (tuỳ chọn — nhận ngay -50.000₫ & +80 điểm)', 'Friend Referral Code (optional — get -50,000 VND & +80 pts)')}
+                </label>
+                <input
+                  type="text"
+                  value={referralCodeInput}
+                  onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
+                  placeholder="ROAR-XXXXXX"
+                  className="w-full border border-[#202020]/15 dark:border-white/15 dark:bg-[#0E1512] rounded px-3 py-2 font-mono uppercase"
+                />
+                {referralPreview && (
+                  <p className="mt-1.5 text-xs text-[#00552B] dark:text-[#7CE0A8] font-medium">
+                    {t(
+                      `Lời mời hợp lệ từ ${referralPreview.referrerName} · Nhận ngay +80 điểm & mã ${referralPreview.voucherCode} giảm 50.000₫ đơn đầu!`,
+                      `Valid invite from ${referralPreview.referrerName} · Get +80 pts & ${referralPreview.voucherCode} (-50,000 VND first order)!`
+                    )}
+                  </p>
+                )}
+              </div>
               <button type="submit" className="w-full py-2.5 bg-[#00552B] text-white font-semibold rounded hover:bg-[#003D25] cursor-pointer">
                 {t('Tạo tài khoản', 'Create Account')}
               </button>
@@ -1014,6 +1079,142 @@ export const AccountPage: React.FC = () => {
               </div>
             );
           })()}
+
+          {/* Referral Program & Coffee Subscriptions Hub */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Mời 1 Bạn - Cả 2 Cùng Uống Ngon */}
+            <div className="lg:col-span-6 bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-mono uppercase tracking-widest text-[#00552B] dark:text-[#C6A667]">
+                    {t('Mời 1 Bạn · Cả 2 Cùng Uống Ngon', 'Refer a Friend · Double Rewards')}
+                  </p>
+                  <h2 className="text-lg font-bold text-[#202020] dark:text-[#F1EFEA] mt-0.5">
+                    {t('Nhận ngay 50.000₫ vào Ví ROAR + 50 điểm', 'Earn 50,000 VND Wallet Credit + 50 pts')}
+                  </h2>
+                </div>
+                <Gift className="w-5 h-5 text-[#C6A667] shrink-0" />
+              </div>
+              <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
+                {t(
+                  'Bạn bè đăng ký qua mã của bạn nhận ngay +80 điểm & mã ROARREF50K (-50.000₫ đơn đầu). Khi bạn ấy đặt đơn đầu tiên, Ví ROAR của bạn tự động nhận +50.000₫ + 50 điểm!',
+                  'Friends who sign up with your code get +80 pts & ROARREF50K (-50,000 VND first order). Once they place their first order, you automatically receive +50,000 VND in ROAR Wallet + 50 pts!'
+                )}
+              </p>
+
+              {referralHub && (
+                <>
+                  <div className="flex flex-wrap items-center gap-2 bg-[#F8F5EF] dark:bg-[#0E1512] p-3 rounded-lg border border-[#202020]/10 dark:border-white/10">
+                    <span className="font-mono font-bold text-sm text-[#00552B] dark:text-[#C6A667] flex-1">
+                      {referralHub.referralCode}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(referralHub.referralCode).catch(() => {});
+                        showToast(t('Đã sao chép mã giới thiệu!', 'Referral code copied!'));
+                      }}
+                      className="px-3 py-1.5 rounded bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" /> {t('Chép mã', 'Copy Code')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = `${window.location.origin}${referralHub.sharePath}`;
+                        navigator.clipboard?.writeText(url).catch(() => {});
+                        showToast(t('Đã sao chép link mời bạn bè!', 'Referral invite link copied!'));
+                      }}
+                      className="px-3 py-1.5 rounded bg-[#00552B] text-white text-xs font-semibold cursor-pointer"
+                    >
+                      {t('Chép link mời', 'Copy Invite Link')}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-xs pt-1">
+                    <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
+                      <p className="text-[#202020]/60 dark:text-white/60">{t('Đã mời', 'Invited')}</p>
+                      <p className="font-mono font-bold text-base tabular-nums">{referralHub.totalInvited || 0}</p>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
+                      <p className="text-[#202020]/60 dark:text-white/60">{t('Đã đặt đơn', 'Converted')}</p>
+                      <p className="font-mono font-bold text-base tabular-nums text-[#00552B] dark:text-[#7CE0A8]">
+                        {referralHub.rewardedCount || 0}
+                      </p>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
+                      <p className="text-[#202020]/60 dark:text-white/60">{t('Tổng thưởng Ví', 'Wallet Earned')}</p>
+                      <p className="font-mono font-bold text-base tabular-nums text-[#00552B] dark:text-[#C6A667]">
+                        {formatPrice(Number(referralHub.totalEarnedVnd || 0))}
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Gói Giao Cà Phê Định Kỳ */}
+            <div className="lg:col-span-6 bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-mono uppercase tracking-widest text-[#00552B] dark:text-[#C6A667]">
+                    {t('ROAR Coffee Subscription', 'ROAR Coffee Subscription')}
+                  </p>
+                  <h2 className="text-lg font-bold text-[#202020] dark:text-[#F1EFEA] mt-0.5">
+                    {t('Gói Giao Cà Phê Định Kỳ (-15% & Freeship)', 'Recurring Fresh Coffee (-15% & Free Ship)')}
+                  </h2>
+                </div>
+                <Link
+                  to={localePath('/subscriptions')}
+                  className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline shrink-0"
+                >
+                  {t('Quản lý / Tạo mới →', 'Manage / New →')}
+                </Link>
+              </div>
+
+              {mySubscriptions.length === 0 ? (
+                <div className="p-4 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512] space-y-3">
+                  <p className="text-xs text-[#202020]/75 dark:text-white/75 leading-relaxed">
+                    {t(
+                      'Bạn chưa kích hoạt gói giao cà phê định kỳ. Chọn chu kỳ 14/30/45 ngày để nhận hạt rang mới trong 48h, giảm cố định đến 15% + Freeship + tặng ngay +25 điểm!',
+                      'No active subscription yet. Schedule fresh coffee every 14/30/45 days for up to 15% off, Free Shipping, and +25 instant ROAR points!'
+                    )}
+                  </p>
+                  <Link
+                    to={localePath('/subscriptions')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    {t('Cấu hình gói giao định kỳ', 'Configure Coffee Subscription')}
+                  </Link>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {mySubscriptions.slice(0, 2).map((sub: any) => (
+                    <div
+                      key={sub.id}
+                      className="p-3.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512] flex flex-wrap items-center justify-between gap-2 text-xs"
+                    >
+                      <div>
+                        <p className="font-semibold text-[#202020] dark:text-white">
+                          {lang === 'vi' ? sub.product_name_vi : sub.product_name_en} ({sub.variant_label} × {sub.quantity})
+                        </p>
+                        <p className="text-[#202020]/65 dark:text-white/65 font-mono tabular-nums mt-0.5">
+                          {sub.frequency_days}d · -{sub.discount_pct}% · {t('Kỳ tới:', 'Next:')} {sub.next_delivery_date} · {sub.status}
+                        </p>
+                      </div>
+                      <Link
+                        to={localePath('/subscriptions')}
+                        className="px-3 py-1.5 rounded border border-[#00552B]/30 text-[#00552B] dark:text-[#C6A667] font-semibold hover:bg-[#00552B]/5"
+                      >
+                        {t('Điều chỉnh', 'Manage')}
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-7 bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 space-y-4">

@@ -68,6 +68,46 @@ export const FlashComboSection: React.FC<FlashComboSectionProps> = ({ products }
   const [cardTheme, setCardTheme] = useState<'gold' | 'emerald' | 'cream'>('gold');
   const [recipientName, setRecipientName] = useState('');
   const [giftNote, setGiftNote] = useState('');
+  const [creatingGiftLink, setCreatingGiftLink] = useState(false);
+  const [giftSharePath, setGiftSharePath] = useState('');
+
+  const handleGenerateGiftUnboxingLink = async () => {
+    const cleanRecipient = recipientName.trim() || t('Người bạn trân quý', 'Someone Special');
+    const cleanMsg =
+      giftNote.trim() ||
+      t(
+        'Chúc bạn mỗi sáng luôn tràn đầy năng lượng cùng hương vị cà phê Cao nguyên Việt Nam.',
+        'Wishing you energized mornings with authentic Vietnamese Highland coffee.'
+      );
+    setCreatingGiftLink(true);
+    try {
+      const res = await apiFetch('/api/gifts/unboxing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          recipientName: cleanRecipient,
+          message: cleanMsg,
+          cardTheme,
+          voucherCode: 'ROARCOMBO12',
+          giftSummaryVi: 'Bộ Quà Tặng Tự Mix ROAR COFFEE',
+          giftSummaryEn: 'Custom Mixed ROAR COFFEE Gift Set',
+          productSlugs: [pick1Slug, pick2Slug].filter(Boolean),
+          audioMood: 'cafe',
+        }),
+      });
+      const d = await res.json().catch(() => null);
+      if (!res.ok || !d?.sharePath) {
+        showToast(d?.error || t('Không thể tạo link thiệp mở quà.', 'Could not generate gift link.'));
+        return;
+      }
+      setGiftSharePath(d.sharePath);
+      const fullUrl = `${window.location.origin}${d.sharePath}`;
+      navigator.clipboard?.writeText(fullUrl).catch(() => {});
+      showToast(t('Đã tạo & sao chép link thiệp mở quà sáp vàng!', 'Wax-seal gift unboxing link created & copied!'));
+    } finally {
+      setCreatingGiftLink(false);
+    }
+  };
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -540,7 +580,7 @@ export const FlashComboSection: React.FC<FlashComboSectionProps> = ({ products }
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#202020]/10 dark:border-white/10">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#202020]/10 dark:border-white/10">
                 <div className="font-mono tabular-nums">
                   <span className="text-xs line-through text-[#202020]/45 dark:text-[#F1EFEA]/45 block">
                     {formatPrice(customRawVnd)}
@@ -549,14 +589,47 @@ export const FlashComboSection: React.FC<FlashComboSectionProps> = ({ products }
                     {formatPrice(customFinalVnd)}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={addCustomMixBundle}
-                  className="px-4 py-2.5 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <PackageCheck className="w-4 h-4" />
-                  <span>{t('Thêm Combo Tự Mix vào giỏ', 'Add Custom Combo')}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={creatingGiftLink}
+                    onClick={handleGenerateGiftUnboxingLink}
+                    className="px-3.5 py-2.5 rounded-lg border border-[#C6A667] text-[#8C6D32] dark:text-[#C6A667] hover:bg-[#C6A667]/10 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Gift className="w-4 h-4" />
+                    <span>
+                      {creatingGiftLink
+                        ? t('Đang đóng sáp...', 'Sealing...')
+                        : t('Tạo Link Mở Quà Sáp Vàng', 'Create Wax-Seal Link')}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={addCustomMixBundle}
+                    className="px-4 py-2.5 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <PackageCheck className="w-4 h-4" />
+                    <span>{t('Thêm Combo Tự Mix vào giỏ', 'Add Custom Combo')}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
+                {giftSharePath ? (
+                  <Link
+                    to={localePath(giftSharePath)}
+                    className="text-[#00552B] dark:text-[#7CE0A8] font-semibold underline"
+                  >
+                    {t('Mở xem ngay thiệp sáp vàng vừa tạo →', 'Preview your newly sealed gift card →')}
+                  </Link>
+                ) : (
+                  <Link
+                    to={localePath('/gift/roar-reserve-gift-demo')}
+                    className="text-[#8C6D32] dark:text-[#C6A667] hover:underline font-medium"
+                  >
+                    {t('Trải nghiệm thử thiệp bóc sáp vàng mẫu →', 'Try interactive wax-seal unboxing demo →')}
+                  </Link>
+                )}
               </div>
             </div>
           </div>
