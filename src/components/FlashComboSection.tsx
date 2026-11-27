@@ -4,6 +4,7 @@ import { Check, Clock, Flame, Gift, PackageCheck, ShoppingBag, Sparkles, Tag, Wa
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { MediaImage } from './MediaImage';
+import { ScrollReveal } from './ScrollReveal';
 
 interface FlashComboSectionProps {
   products: Product[];
@@ -342,7 +343,7 @@ export const FlashComboSection: React.FC<FlashComboSectionProps> = ({ products }
 
   return (
     <section id="combos" className="max-w-[1280px] mx-auto px-6 py-14 space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#202020]/10 dark:border-white/10 pb-5">
+      <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#202020]/10 dark:border-white/10 pb-5">
         <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5">
             <Flame className="w-3.5 h-3.5" />
@@ -373,7 +374,7 @@ export const FlashComboSection: React.FC<FlashComboSectionProps> = ({ products }
             </span>
           </div>
         </div>
-      </div>
+      </ScrollReveal>
 
       {/* Seasonal Filter Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -640,43 +641,44 @@ export const FlashComboSection: React.FC<FlashComboSectionProps> = ({ products }
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: 2 Today's Fresh Roast Spotlights */}
         <div className="lg:col-span-5 space-y-4">
-          {freshRoastPicks.map((p) => (
-            <div
-              key={p.id}
-              className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-4 flex items-center gap-4"
-            >
-              <Link to={localePath(`/product/${p.slug}`)} className="w-20 h-24 rounded-lg overflow-hidden shrink-0 bg-[#F8F5EF]">
-                <MediaImage
-                  imageKey={p.image_key}
-                  alt={lang === 'vi' ? p.name_vi : p.name_en}
-                  className="w-full h-full object-cover"
-                />
-              </Link>
-              <div className="flex-1 min-w-0 space-y-1.5">
-                <p className="text-[11px] font-mono text-[#00552B] dark:text-[#C6A667] truncate">
-                  {t('Rang mới 24h', 'Roasted <24h')} · {t(`Còn ${Math.max(8, Math.min(48, p.inventory || 18))} túi`, `${Math.max(8, Math.min(48, p.inventory || 18))} bags left`)}
-                </p>
-                <Link
-                  to={localePath(`/product/${p.slug}`)}
-                  className="block text-sm font-bold text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] truncate"
-                >
-                  {lang === 'vi' ? p.name_vi : p.name_en}
+          {freshRoastPicks.map((p, idx) => (
+            <ScrollReveal key={p.id} variant="card" staggerIndex={idx} columns={2}>
+              <div
+                className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-4 flex items-center gap-4"
+              >
+                <Link to={localePath(`/product/${p.slug}`)} className="w-20 h-24 rounded-lg overflow-hidden shrink-0 bg-[#F8F5EF]">
+                  <MediaImage
+                    imageKey={p.image_key}
+                    alt={lang === 'vi' ? p.name_vi : p.name_en}
+                    className="w-full h-full object-cover"
+                  />
                 </Link>
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] tabular-nums">
-                    {formatPrice(p.price_vnd, p.price_usd)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => addSingleRoast(p)}
-                    className="px-3 py-1.5 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <p className="text-[11px] font-mono text-[#00552B] dark:text-[#C6A667] truncate">
+                    {t('Rang mới 24h', 'Roasted <24h')} · {t(`Còn ${Math.max(8, Math.min(48, p.inventory || 18))} túi`, `${Math.max(8, Math.min(48, p.inventory || 18))} bags left`)}
+                  </p>
+                  <Link
+                    to={localePath(`/product/${p.slug}`)}
+                    className="block text-sm font-bold text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] truncate"
                   >
-                    <ShoppingBag className="w-3.5 h-3.5" />
-                    <span>{t('Đặt mẻ mới', 'Order Fresh')}</span>
-                  </button>
+                    {lang === 'vi' ? p.name_vi : p.name_en}
+                  </Link>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <span className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] tabular-nums">
+                      {formatPrice(p.price_vnd, p.price_usd)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => addSingleRoast(p)}
+                      className="px-3 py-1.5 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                      <span>{t('Đặt mẻ mới', 'Order Fresh')}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
+            </ScrollReveal>
           ))}
         </div>
 
@@ -688,82 +690,83 @@ export const FlashComboSection: React.FC<FlashComboSectionProps> = ({ products }
                 ? curatedCombos
                 : curatedCombos.filter((c) => c.seasonTag === seasonFilter);
             const listToShow = visibleCombos.length > 0 ? visibleCombos : curatedCombos;
-            return listToShow.map((combo) => {
+            return listToShow.map((combo, idx) => {
               const seasonLabel = SEASON_LABELS[combo.seasonTag || ''];
               const giftNoteText = lang === 'vi' ? combo.giftNoteVi : combo.giftNoteEn;
               return (
-                <div
-                  key={combo.id}
-                  className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-[#C6A667]/25 p-4 flex flex-col justify-between space-y-4"
-                >
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-2">
-                      {combo.items.slice(0, 2).map((item) => (
-                        <Link
-                          key={item.id}
-                          to={localePath(`/product/${item.slug}`)}
-                          className="aspect-[4/5] rounded-lg overflow-hidden bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10"
-                        >
-                          <MediaImage
-                            imageKey={item.image_key}
-                            alt={lang === 'vi' ? item.name_vi : item.name_en}
-                            className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                          />
-                        </Link>
-                      ))}
-                    </div>
+                <ScrollReveal key={combo.id} variant="card" staggerIndex={idx} columns={3} className="h-full">
+                  <div
+                    className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-[#C6A667]/25 p-4 flex flex-col justify-between space-y-4"
+                  >
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-2 gap-2">
+                        {combo.items.slice(0, 2).map((item) => (
+                          <Link
+                            key={item.id}
+                            to={localePath(`/product/${item.slug}`)}
+                            className="aspect-[4/5] rounded-lg overflow-hidden bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10"
+                          >
+                            <MediaImage
+                              imageKey={item.image_key}
+                              alt={lang === 'vi' ? item.name_vi : item.name_en}
+                              className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                            />
+                          </Link>
+                        ))}
+                      </div>
 
-                    <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
-                        <span className="font-mono text-[#00552B] dark:text-[#C6A667] font-semibold inline-flex items-center gap-1">
-                          <Tag className="w-3 h-3" />
-                          <span>{combo.badgeText}</span>
-                        </span>
-                        {seasonLabel && (
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8C6D32] dark:text-[#C6A667]">
-                            {t(seasonLabel.vi, seasonLabel.en)}
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                          <span className="font-mono text-[#00552B] dark:text-[#C6A667] font-semibold inline-flex items-center gap-1">
+                            <Tag className="w-3 h-3" />
+                            <span>{combo.badgeText}</span>
                           </span>
+                          {seasonLabel && (
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8C6D32] dark:text-[#C6A667]">
+                              {t(seasonLabel.vi, seasonLabel.en)}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] leading-snug">
+                          {t(combo.titleVi, combo.titleEn)}
+                        </h3>
+                        <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 line-clamp-2">
+                          {t(combo.descVi, combo.descEn)}
+                        </p>
+                        {giftNoteText && (
+                          <p className="text-[11px] font-medium text-[#00552B] dark:text-[#C6A667] flex items-start gap-1.5 pt-0.5">
+                            <Gift className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                            <span className="line-clamp-2">{giftNoteText}</span>
+                          </p>
+                        )}
+                        {combo.endsAt && (
+                          <p className="text-[10px] font-mono text-[#202020]/50 dark:text-[#F1EFEA]/50 tabular-nums">
+                            {t('Áp dụng đến:', 'Valid until:')} {combo.endsAt}
+                          </p>
                         )}
                       </div>
-                      <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] leading-snug">
-                        {t(combo.titleVi, combo.titleEn)}
-                      </h3>
-                      <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 line-clamp-2">
-                        {t(combo.descVi, combo.descEn)}
-                      </p>
-                      {giftNoteText && (
-                        <p className="text-[11px] font-medium text-[#00552B] dark:text-[#C6A667] flex items-start gap-1.5 pt-0.5">
-                          <Gift className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                          <span className="line-clamp-2">{giftNoteText}</span>
-                        </p>
-                      )}
-                      {combo.endsAt && (
-                        <p className="text-[10px] font-mono text-[#202020]/50 dark:text-[#F1EFEA]/50 tabular-nums">
-                          {t('Áp dụng đến:', 'Valid until:')} {combo.endsAt}
-                        </p>
-                      )}
                     </div>
-                  </div>
 
-                  <div className="pt-3 border-t border-[#202020]/8 dark:border-white/10 space-y-2.5">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-xs line-through text-[#202020]/45 dark:text-[#F1EFEA]/45 tabular-nums">
-                        {formatPrice(combo.rawTotalVnd)}
-                      </span>
-                      <span className="text-sm font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums">
-                        {formatPrice(combo.discountedVnd)}
-                      </span>
+                    <div className="pt-3 border-t border-[#202020]/8 dark:border-white/10 space-y-2.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-xs line-through text-[#202020]/45 dark:text-[#F1EFEA]/45 tabular-nums">
+                          {formatPrice(combo.rawTotalVnd)}
+                        </span>
+                        <span className="text-sm font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                          {formatPrice(combo.discountedVnd)}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => addBundle(combo)}
+                        className="w-full py-2 px-3 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                      >
+                        <PackageCheck className="w-3.5 h-3.5 shrink-0" />
+                        <span>{t('Chọn trọn Combo', 'Add Combo')}</span>
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => addBundle(combo)}
-                      className="w-full py-2 px-3 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
-                    >
-                      <PackageCheck className="w-3.5 h-3.5 shrink-0" />
-                      <span>{t('Chọn trọn Combo', 'Add Combo')}</span>
-                    </button>
                   </div>
-                </div>
+                </ScrollReveal>
               );
             });
           })()}

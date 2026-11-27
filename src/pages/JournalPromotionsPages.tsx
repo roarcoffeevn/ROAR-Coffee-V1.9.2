@@ -30,6 +30,7 @@ import { JournalCharts } from '../components/JournalCharts';
 import { JournalFlowchart } from '../components/JournalFlowchart';
 import { MediaImage } from '../components/MediaImage';
 import { roarCafeAudio, type CafeAudioState } from '../components/RoarCafeAudioEngine';
+import { ScrollReveal } from '../components/ScrollReveal';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { localizeBrewingMethod, localizeJournalCategory } from '../lib/i18nHelpers';
@@ -107,7 +108,7 @@ export const PromotionsPage: React.FC = () => {
 
   return (
     <div className="max-w-[1200px] mx-auto px-6 py-14 space-y-10">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
             {t('Ưu đãi & Voucher Đang Hoạt Động', 'Active Promotions & Vouchers')}
@@ -128,7 +129,7 @@ export const PromotionsPage: React.FC = () => {
         >
           {t('Chơi Mini-Game Săn Quà & Voucher →', 'Play Mini-Games for Real Gifts →')}
         </Link>
-      </div>
+      </ScrollReveal>
 
       {loading ? (
         <p className="text-sm text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Đang tải ưu đãi...', 'Loading promotions...')}</p>
@@ -138,50 +139,52 @@ export const PromotionsPage: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {promotions.map((p) => (
-            <div key={p.id} className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col justify-between">
-              <div>
-                <div className="relative aspect-[4/3] bg-[#0B120E] overflow-hidden">
-                  <MediaImage
-                    imageKey={getPromoVoucherImage(p)}
-                    alt={lang === 'vi' ? p.title_vi : p.title_en}
-                    className="w-full h-full object-cover"
-                  />
-                  <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#111111]/85 text-[#C6A667] font-mono text-xs font-bold shadow-sm">
-                    <Tag className="w-3.5 h-3.5" /> {p.code}
-                  </span>
-                  <span className="absolute bottom-2.5 right-3 px-2 py-0.5 rounded bg-black/70 text-white/90 text-[11px] font-mono tabular-nums">
-                    {t('Hạn:', 'Ends')} {p.end_date}
-                  </span>
-                </div>
-                <div className="p-5 space-y-2.5">
-                  <h2 className="text-lg font-bold text-[#202020] dark:text-[#F1EFEA]">{lang === 'vi' ? p.title_vi : p.title_en}</h2>
-                  <p className="text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">{lang === 'vi' ? p.description_vi : p.description_en}</p>
-                  <div className="text-xs text-[#202020]/60 dark:text-[#F1EFEA]/60 pt-2 border-t border-[#202020]/8 dark:border-white/10 space-y-1">
-                    <p>{t('Điều kiện:', 'Terms:')} {lang === 'vi' ? p.terms_vi : p.terms_en}</p>
-                    {p.min_order_value > 0 && (
-                      <p className="tabular-nums">{t('Đơn tối thiểu:', 'Min order:')} {p.min_order_value.toLocaleString()} ₫</p>
-                    )}
+          {promotions.map((p, idx) => (
+            <ScrollReveal key={p.id} variant="card" staggerIndex={idx} columns={3} className="h-full">
+              <div className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col justify-between">
+                <div>
+                  <div className="relative aspect-[4/3] bg-[#0B120E] overflow-hidden">
+                    <MediaImage
+                      imageKey={getPromoVoucherImage(p)}
+                      alt={lang === 'vi' ? p.title_vi : p.title_en}
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#111111]/85 text-[#C6A667] font-mono text-xs font-bold shadow-sm">
+                      <Tag className="w-3.5 h-3.5" /> {p.code}
+                    </span>
+                    <span className="absolute bottom-2.5 right-3 px-2 py-0.5 rounded bg-black/70 text-white/90 text-[11px] font-mono tabular-nums">
+                      {t('Hạn:', 'Ends')} {p.end_date}
+                    </span>
+                  </div>
+                  <div className="p-5 space-y-2.5">
+                    <h2 className="text-lg font-bold text-[#202020] dark:text-[#F1EFEA]">{lang === 'vi' ? p.title_vi : p.title_en}</h2>
+                    <p className="text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">{lang === 'vi' ? p.description_vi : p.description_en}</p>
+                    <div className="text-xs text-[#202020]/60 dark:text-[#F1EFEA]/60 pt-2 border-t border-[#202020]/8 dark:border-white/10 space-y-1">
+                      <p>{t('Điều kiện:', 'Terms:')} {lang === 'vi' ? p.terms_vi : p.terms_en}</p>
+                      {p.min_order_value > 0 && (
+                        <p className="tabular-nums">{t('Đơn tối thiểu:', 'Min order:')} {p.min_order_value.toLocaleString()} ₫</p>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="flex items-center gap-2 px-5 pb-5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => copyCode(p.code)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold rounded hover:bg-[#00552B]/5 cursor-pointer"
-                >
-                  <Copy className="w-3.5 h-3.5" /> {t('Sao chép mã', 'Copy Code')}
-                </button>
-                <Link
-                  to={localePath('/shop')}
-                  className="flex-1 text-center py-2 bg-[#00552B] text-white text-xs font-semibold rounded hover:bg-[#003D25]"
-                >
-                  {t('Mua ngay', 'Shop Now')}
-                </Link>
+                <div className="flex items-center gap-2 px-5 pb-5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => copyCode(p.code)}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold rounded hover:bg-[#00552B]/5 cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" /> {t('Sao chép mã', 'Copy Code')}
+                  </button>
+                  <Link
+                    to={localePath('/shop')}
+                    className="flex-1 text-center py-2 bg-[#00552B] text-white text-xs font-semibold rounded hover:bg-[#003D25]"
+                  >
+                    {t('Mua ngay', 'Shop Now')}
+                  </Link>
+                </div>
               </div>
-            </div>
+            </ScrollReveal>
           ))}
         </div>
       )}
@@ -460,7 +463,7 @@ export const JournalPage: React.FC = () => {
 
       {/* 2. 10-Pillar B001–B050 Learning Roadmap Explorer */}
       <section className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-5 sm:p-7 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
               {t('Lộ trình kiến thức 10 chuyên đề · B001–B050', '10-Pillar Curriculum Architecture · B001–B050')}
@@ -476,7 +479,7 @@ export const JournalPage: React.FC = () => {
           >
             {roadmapOpen ? t('Thu gọn lộ trình ↑', 'Collapse Roadmap ↑') : t('Mở lộ trình B001–B050 ↓', 'Expand B001–B050 Roadmap ↓')}
           </button>
-        </div>
+        </ScrollReveal>
 
         {roadmapOpen && (
           <div className="space-y-4">
@@ -567,7 +570,7 @@ export const JournalPage: React.FC = () => {
         id="find-your-coffee"
         className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-5 sm:p-7 space-y-5"
       >
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div className="space-y-1">
             <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
               {t('Chọn Cà Phê Theo Nhu Cầu Thực Tế', 'Need-Based Coffee Discovery')}
@@ -582,7 +585,7 @@ export const JournalPage: React.FC = () => {
           >
             {t('Mở toàn bộ danh mục sản phẩm →', 'Browse Full Catalog →')}
           </Link>
-        </div>
+        </ScrollReveal>
 
         <div className="flex flex-wrap gap-2">
           {FIND_YOUR_COFFEE_NEEDS.map((need) => (
@@ -724,14 +727,14 @@ export const JournalPage: React.FC = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {sortedArticles.map((a) => {
+            {sortedArticles.map((a, idx) => {
               const nodeMeta = getNodeBySlug(a.slug);
               const isRead = readSlugSet.has(a.slug);
               const isSaved = savedSlugSet.has(a.slug);
               return (
+                <ScrollReveal key={a.id} variant="card" staggerIndex={idx} columns={3} className="h-full">
                 <article
-                  key={a.id}
-                  className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col hover:-translate-y-0.5 transition-transform"
+                  className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col hover:-translate-y-0.5 transition-transform"
                 >
                   <div className="aspect-[4/5] bg-[#F8F5EF] dark:bg-[#0E1512] overflow-hidden relative">
                     <Link to={localePath(`/journal/${a.slug}`)} className="block w-full h-full">
@@ -795,6 +798,7 @@ export const JournalPage: React.FC = () => {
                     </Link>
                   </div>
                 </article>
+                </ScrollReveal>
               );
             })}
           </div>

@@ -12,11 +12,15 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
+          'favicon.ico',
           'favicon.svg',
+          'favicon-16x16.png',
+          'favicon-32x32.png',
           'apple-touch-icon.png',
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
+          'og-thumbnail.png',
           'og-thumbnail.svg',
         ],
         manifest: {
@@ -26,7 +30,7 @@ export default defineConfig(() => {
           description:
             'Thương hiệu cà phê Việt Nam cao cấp: Cà phê rang xay, 27 SKUs nhân xanh (NAT/HON/CBU), Hòa tan & B2B Export.',
           theme_color: '#00552B',
-          background_color: '#F8F5EF',
+          background_color: '#F5EFE4',
           display: 'standalone',
           start_url: '/',
           scope: '/',

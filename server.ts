@@ -2445,7 +2445,7 @@ app.post('/api/orders', (req: AuthedRequest, res) => {
         effectiveUserId,
         orderId,
         orderGameBonusPoints,
-        `Thưởng +${orderGameBonusPoints} điểm ROAR Play (đổi +2 lượt chơi 16 Mini-Game) từ đơn ${orderNumber}`,
+        `Thưởng +${orderGameBonusPoints} điểm ROAR Play (đổi +2 lượt chơi 22 Mini-Game) từ đơn ${orderNumber}`,
         `Instant +${orderGameBonusPoints} ROAR Play bonus points (+2 Mini-Game plays) from order ${orderNumber}`
       );
     }
@@ -4457,22 +4457,28 @@ app.get('/api/games', (req: AuthedRequest, res) => {
       `SELECT * FROM game_configs
        ORDER BY CASE game_key
          WHEN 'wheel' THEN 1
-         WHEN 'mergecup' THEN 2
-         WHEN 'tripletile' THEN 3
-         WHEN 'layersort' THEN 4
-         WHEN 'baristarush' THEN 5
-         WHEN 'woodbolts' THEN 6
-         WHEN 'fruitninja' THEN 7
-         WHEN 'candysaga' THEN 8
-         WHEN 'cubeaway' THEN 9
-         WHEN 'blockblast' THEN 10
-         WHEN 'shake' THEN 11
-         WHEN 'fortune' THEN 12
-         WHEN 'quiz' THEN 13
-         WHEN 'memory' THEN 14
-         WHEN 'harvest' THEN 15
-         WHEN 'mystery' THEN 16
-         ELSE 17
+         WHEN 'latteart' THEN 2
+         WHEN 'roaster' THEN 3
+         WHEN 'phinstack' THEN 4
+         WHEN 'pinball' THEN 5
+         WHEN 'beandash' THEN 6
+         WHEN 'wordbrew' THEN 7
+         WHEN 'mergecup' THEN 8
+         WHEN 'tripletile' THEN 9
+         WHEN 'layersort' THEN 10
+         WHEN 'baristarush' THEN 11
+         WHEN 'woodbolts' THEN 12
+         WHEN 'fruitninja' THEN 13
+         WHEN 'candysaga' THEN 14
+         WHEN 'cubeaway' THEN 15
+         WHEN 'blockblast' THEN 16
+         WHEN 'shake' THEN 17
+         WHEN 'fortune' THEN 18
+         WHEN 'quiz' THEN 19
+         WHEN 'memory' THEN 20
+         WHEN 'harvest' THEN 21
+         WHEN 'mystery' THEN 22
+         ELSE 23
        END`
     )
     .all() as any[];
@@ -4545,6 +4551,12 @@ app.post('/api/games/play', requireAuth, (req: AuthedRequest, res) => {
   const score = Math.max(0, Math.floor(Number(req.body?.score || 0)));
   const validKeys: GameKey[] = [
     'wheel',
+    'latteart',
+    'roaster',
+    'phinstack',
+    'pinball',
+    'beandash',
+    'wordbrew',
     'blockblast',
     'cubeaway',
     'candysaga',
@@ -4612,6 +4624,12 @@ app.post('/api/games/play', requireAuth, (req: AuthedRequest, res) => {
 
       const scoreGatedKeys: GameKey[] = [
         'harvest',
+        'latteart',
+        'roaster',
+        'phinstack',
+        'pinball',
+        'beandash',
+        'wordbrew',
         'blockblast',
         'cubeaway',
         'candysaga',
@@ -5775,22 +5793,28 @@ app.get('/api/admin/games/analytics', requirePermission('promotions'), (req, res
       `SELECT * FROM game_configs
        ORDER BY CASE game_key
          WHEN 'wheel' THEN 1
-         WHEN 'mergecup' THEN 2
-         WHEN 'tripletile' THEN 3
-         WHEN 'layersort' THEN 4
-         WHEN 'baristarush' THEN 5
-         WHEN 'woodbolts' THEN 6
-         WHEN 'fruitninja' THEN 7
-         WHEN 'candysaga' THEN 8
-         WHEN 'cubeaway' THEN 9
-         WHEN 'blockblast' THEN 10
-         WHEN 'shake' THEN 11
-         WHEN 'fortune' THEN 12
-         WHEN 'quiz' THEN 13
-         WHEN 'memory' THEN 14
-         WHEN 'harvest' THEN 15
-         WHEN 'mystery' THEN 16
-         ELSE 17
+         WHEN 'latteart' THEN 2
+         WHEN 'roaster' THEN 3
+         WHEN 'phinstack' THEN 4
+         WHEN 'pinball' THEN 5
+         WHEN 'beandash' THEN 6
+         WHEN 'wordbrew' THEN 7
+         WHEN 'mergecup' THEN 8
+         WHEN 'tripletile' THEN 9
+         WHEN 'layersort' THEN 10
+         WHEN 'baristarush' THEN 11
+         WHEN 'woodbolts' THEN 12
+         WHEN 'fruitninja' THEN 13
+         WHEN 'candysaga' THEN 14
+         WHEN 'cubeaway' THEN 15
+         WHEN 'blockblast' THEN 16
+         WHEN 'shake' THEN 17
+         WHEN 'fortune' THEN 18
+         WHEN 'quiz' THEN 19
+         WHEN 'memory' THEN 20
+         WHEN 'harvest' THEN 21
+         WHEN 'mystery' THEN 22
+         ELSE 23
        END`
     )
     .all() as any[];

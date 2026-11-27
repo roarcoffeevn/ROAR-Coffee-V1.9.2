@@ -4,6 +4,7 @@ import { Check, Coffee, Flame, History, RefreshCw, ShoppingBag, SlidersHorizonta
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { MediaImage } from './MediaImage';
+import { ScrollReveal } from './ScrollReveal';
 
 interface RecommendationItem {
   product: Product;
@@ -186,7 +187,7 @@ export const PersonalizedPicksSection: React.FC<PersonalizedPicksSectionProps> =
 
   return (
     <section className={compact ? 'space-y-5' : 'max-w-[1280px] mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-6'}>
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#202020]/10 dark:border-white/10 pb-5">
+      <ScrollReveal variant="header" className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#202020]/10 dark:border-white/10 pb-5">
         <div className="space-y-1.5">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667] flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" />
@@ -220,7 +221,7 @@ export const PersonalizedPicksSection: React.FC<PersonalizedPicksSectionProps> =
           <SlidersHorizontal className="w-3.5 h-3.5" />
           <span>{showTuner ? t('Thu gọn bộ lọc Gu', 'Hide Taste Tuner') : t('Tùy chỉnh Gu thưởng thức', 'Tune My Taste Profile')}</span>
         </button>
-      </div>
+      </ScrollReveal>
 
       {/* Collapsible Personal Taste Profile Tuner */}
       {showTuner && (
@@ -366,58 +367,59 @@ export const PersonalizedPicksSection: React.FC<PersonalizedPicksSectionProps> =
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {visibleItems.map((item) => {
+          {visibleItems.map((item, idx) => {
             const p = item.product;
             return (
-              <div
-                key={p.id}
-                className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col justify-between hover:border-[#00552B]/40 dark:hover:border-[#C6A667]/40 transition-colors"
-              >
-                <div>
-                  <Link
-                    to={localePath(`/product/${p.slug}`)}
-                    className="block relative aspect-[4/3] bg-[#EFECE4] dark:bg-[#0E1512] overflow-hidden"
-                  >
-                    <MediaImage
-                      imageKey={p.image_key}
-                      alt={lang === 'en' ? p.name_en : p.name_vi}
-                      className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-200"
-                    />
-                    <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-[#003D25]/92 text-[#C6A667] text-[11px] font-mono font-bold tabular-nums">
-                      {item.matchScore}% {t('hợp gu', 'match')}
-                    </div>
-                  </Link>
-
-                  <div className="p-4 sm:p-5 space-y-2">
-                    <p className="text-[11px] font-semibold text-[#00552B] dark:text-[#C6A667]">
-                      {lang === 'en' ? item.reasonEn : item.reasonVi}
-                    </p>
+              <ScrollReveal key={p.id} variant="card" staggerIndex={idx} columns={3} className="h-full">
+                <div
+                  className="h-full bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col justify-between hover:border-[#00552B]/40 dark:hover:border-[#C6A667]/40 transition-colors"
+                >
+                  <div>
                     <Link
                       to={localePath(`/product/${p.slug}`)}
-                      className="block text-base font-bold text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] line-clamp-1"
+                      className="block relative aspect-[4/3] bg-[#EFECE4] dark:bg-[#0E1512] overflow-hidden"
                     >
-                      {lang === 'en' ? p.name_en : p.name_vi}
+                      <MediaImage
+                        imageKey={p.image_key}
+                        alt={lang === 'en' ? p.name_en : p.name_vi}
+                        className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-200"
+                      />
+                      <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-[#003D25]/92 text-[#C6A667] text-[11px] font-mono font-bold tabular-nums">
+                        {item.matchScore}% {t('hợp gu', 'match')}
+                      </div>
                     </Link>
-                    <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 line-clamp-2">
-                      {lang === 'en' ? p.tasting_notes_en || p.subtitle_en : p.tasting_notes_vi || p.subtitle_vi}
-                    </p>
+
+                    <div className="p-4 sm:p-5 space-y-2">
+                      <p className="text-[11px] font-semibold text-[#00552B] dark:text-[#C6A667]">
+                        {lang === 'en' ? item.reasonEn : item.reasonVi}
+                      </p>
+                      <Link
+                        to={localePath(`/product/${p.slug}`)}
+                        className="block text-base font-bold text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] line-clamp-1"
+                      >
+                        {lang === 'en' ? p.name_en : p.name_vi}
+                      </Link>
+                      <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 line-clamp-2">
+                        {lang === 'en' ? p.tasting_notes_en || p.subtitle_en : p.tasting_notes_vi || p.subtitle_vi}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-[#202020]/8 dark:border-white/10 flex items-center justify-between gap-2">
+                    <span className="text-base font-bold font-mono text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                      {formatPrice(p.variants?.[0]?.priceVnd || p.price_vnd, p.variants?.[0]?.priceUsd || p.price_usd)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAdd(p)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                      <span>{item.isRepurchase ? t('Đặt lại', 'Reorder') : t('Thêm giỏ', 'Add')}</span>
+                    </button>
                   </div>
                 </div>
-
-                <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-[#202020]/8 dark:border-white/10 flex items-center justify-between gap-2">
-                  <span className="text-base font-bold font-mono text-[#00552B] dark:text-[#C6A667] tabular-nums">
-                    {formatPrice(p.variants?.[0]?.priceVnd || p.price_vnd, p.variants?.[0]?.priceUsd || p.price_usd)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleQuickAdd(p)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    <ShoppingBag className="w-3.5 h-3.5" />
-                    <span>{item.isRepurchase ? t('Đặt lại', 'Reorder') : t('Thêm giỏ', 'Add')}</span>
-                  </button>
-                </div>
-              </div>
+              </ScrollReveal>
             );
           })}
         </div>

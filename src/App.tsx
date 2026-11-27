@@ -81,8 +81,13 @@ function ScrollToTop() {
   useEffect(() => {
     const nextRoute = stripLocalePrefix(pathname);
     if (prevRouteRef.current !== nextRoute) {
+      const isSwitchingGame =
+        (prevRouteRef.current.startsWith('/play') || prevRouteRef.current.startsWith('/games') || prevRouteRef.current.startsWith('/roar-play')) &&
+        (nextRoute.startsWith('/play') || nextRoute.startsWith('/games') || nextRoute.startsWith('/roar-play'));
       prevRouteRef.current = nextRoute;
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      if (!isSwitchingGame) {
+        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      }
     }
   }, [pathname]);
 
@@ -173,8 +178,11 @@ function renderPublicRoutes() {
     <Route path="farm-membership" element={<FarmMembershipPage />} />
     <Route path="promotions" element={<PromotionsPage />} />
     <Route path="play" element={<PlayGamesPage />} />
+    <Route path="play/:gameSlug" element={<PlayGamesPage />} />
     <Route path="games" element={<PlayGamesPage />} />
+    <Route path="games/:gameSlug" element={<PlayGamesPage />} />
     <Route path="roar-play" element={<PlayGamesPage />} />
+    <Route path="roar-play/:gameSlug" element={<PlayGamesPage />} />
     <Route path="partners" element={<PartnersPage />} />
     <Route path="oem-export" element={<OemExportPage />} />
     <Route path="journal" element={<JournalPage />} />

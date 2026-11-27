@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { localizeCoffeeType } from '../lib/i18nHelpers';
 import { MediaImage } from './MediaImage';
+import { ScrollReveal } from './ScrollReveal';
 
 type BrewPref = 'phin' | 'espresso' | 'instant' | 'beans';
 type TastePref = 'bold' | 'balanced' | 'fruity' | 'reserve';
@@ -89,7 +90,7 @@ export const TasteFinderSection: React.FC<TasteFinderSectionProps> = ({ products
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
           {/* Left Interactive Finder */}
           <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-6">
-            <div className="space-y-2">
+            <ScrollReveal variant="header" className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
                   {t('Trắc nghiệm Gu Cà Phê 15 Giây', '15-Second Taste Finder')}
@@ -101,7 +102,7 @@ export const TasteFinderSection: React.FC<TasteFinderSectionProps> = ({ products
               <h2 className="text-2xl sm:text-3xl font-bold text-[#202020] dark:text-[#F1EFEA] text-balance">
                 {t('Chọn Đúng Vị Cà Phê Hợp Gu Bạn Nhất', 'Find Your Exact ROAR Roast in 3 Taps')}
               </h2>
-            </div>
+            </ScrollReveal>
 
             {step === 1 && (
               <div className="space-y-3">

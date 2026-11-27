@@ -48,17 +48,17 @@ export const MemberPushListener: React.FC = () => {
             .then((reg) =>
               reg.showNotification(title, {
                 body,
-                icon: '/favicon.svg',
-                badge: '/favicon.svg',
+                icon: '/pwa-192x192.png',
+                badge: '/favicon-32x32.png',
                 tag: `roar-notif-${item.id}`,
                 data: { url: item.link_url || '/account?tab=notifications' },
               })
             )
             .catch(() => {
-              new Notification(title, { body, icon: '/favicon.svg' });
+              new Notification(title, { body, icon: '/pwa-192x192.png' });
             });
         } else {
-          new Notification(title, { body, icon: '/favicon.svg' });
+          new Notification(title, { body, icon: '/pwa-192x192.png' });
         }
       } catch {
         // Ignore browser notification restrictions inside iframes

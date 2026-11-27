@@ -124,6 +124,12 @@ const PAYMENT_NAMES: Record<string, { vi: string; en: string }> = {
 
 const GAME_SHORT_NAMES: Record<string, { vi: string; en: string }> = {
   wheel: { vi: 'Vòng Quay', en: 'Lucky Wheel' },
+  latteart: { vi: 'Latte Art', en: 'Latte Art' },
+  roaster: { vi: 'Master Roaster', en: 'Master Roaster' },
+  phinstack: { vi: 'Phin Stack', en: 'Phin Stack' },
+  pinball: { vi: 'ROAR Pinball', en: 'ROAR Pinball' },
+  beandash: { vi: 'Bean Dash', en: 'Bean Dash' },
+  wordbrew: { vi: 'Word Brew', en: 'Word Brew' },
   mergecup: { vi: 'Merge Cup', en: 'Merge Cup' },
   tripletile: { vi: 'Triple Tile', en: 'Triple Tile' },
   layersort: { vi: 'Layer Sort', en: 'Layer Sort' },

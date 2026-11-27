@@ -18,6 +18,12 @@ import type { GameAnalyticsResponse, GameKey } from '../../lib/gamesCatalog';
 
 const SHORT_GAME_LABELS: Record<GameKey, string> = {
   wheel: 'Vòng Quay',
+  latteart: 'Latte Art',
+  roaster: 'Master Roaster',
+  phinstack: 'Phin Stack',
+  pinball: 'ROAR Pinball',
+  beandash: 'Bean Dash',
+  wordbrew: 'Word Brew',
   mergecup: 'Merge Cup',
   tripletile: 'Triple Tile',
   layersort: 'Layer Sort',

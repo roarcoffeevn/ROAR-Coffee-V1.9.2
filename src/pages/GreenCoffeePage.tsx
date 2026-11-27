@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Download, FileText, Package, Printer } from 'lucide-react';
 import { B2BInquiryModal } from '../components/B2BInquiryModal';
 import { MediaImage } from '../components/MediaImage';
+import { ScrollReveal } from '../components/ScrollReveal';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { localizeCoffeeType } from '../lib/i18nHelpers';
@@ -78,7 +79,7 @@ export const GreenCoffeePage: React.FC = () => {
       {/* B2B Green Coffee Banner */}
       <section className="bg-[#003D25] text-white py-14">
         <div className="max-w-[1280px] mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 space-y-4">
+          <ScrollReveal variant="header" className="lg:col-span-7 space-y-4">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C6A667]">
               {t('Cà phê Nhân xanh B2B & Xuất khẩu', 'Green Coffee Beans · B2B Commercial Matrix')}
             </p>
@@ -128,7 +129,7 @@ export const GreenCoffeePage: React.FC = () => {
                 <span>{t('In / Xuất Báo Giá (PDF)', 'Export Quote PDF')}</span>
               </button>
             </div>
-          </div>
+          </ScrollReveal>
 
           <div className="lg:col-span-5 aspect-[4/3] rounded-xl overflow-hidden border border-white/15">
             <MediaImage
@@ -265,86 +266,87 @@ export const GreenCoffeePage: React.FC = () => {
           <div className="py-12 text-center text-sm text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Đang tải dữ liệu ma trận...', 'Loading green coffee matrix...')}</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {products.map((p) => (
-              <div
-                key={p.id}
-                className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-5 flex flex-col justify-between space-y-4"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-sm font-bold text-[#00552B] dark:text-[#C6A667]">{p.sku}</span>
-                    <span className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60">
-                      {p.status === 'active'
-                        ? t('Lô tham chiếu hoạt động', 'Active Lot')
-                        : t('Đặt hàng cấu hình', 'Configurable')}
-                    </span>
-                  </div>
-
-                  <Link to={localePath(`/product/${p.slug}`)} className="block text-base font-bold text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                    {lang === 'vi' ? p.name_vi : p.name_en}
-                  </Link>
-
-                  <div className="grid grid-cols-2 gap-2 text-xs pt-1 text-[#202020]/75 dark:text-[#F1EFEA]/75 border-t border-[#202020]/8 dark:border-white/10">
-                    <div>
-                      <span className="text-[#202020]/50 dark:text-[#F1EFEA]/50 block">{t('Phân loại', 'Type')}</span>
-                      <span className="font-medium">{localizeCoffeeType(p.coffee_type, lang)}</span>
-                    </div>
-                    <div>
-                      <span className="text-[#202020]/50 dark:text-[#F1EFEA]/50 block">{t('Sàng & Chế biến', 'Screen & Process')}</span>
-                      <span className="font-medium">{p.screen_size} · {p.processing_method}</span>
-                    </div>
-                    <div>
-                      <span className="text-[#202020]/50 dark:text-[#F1EFEA]/50 block">{t('Độ ẩm / Tỷ trọng', 'Moisture / Density')}</span>
-                      <span className="font-medium text-[11px]">{p.moisture_content}</span>
-                    </div>
-                    <div>
-                      <span className="text-[#202020]/50 dark:text-[#F1EFEA]/50 block">{t('Đóng gói', 'Packaging')}</span>
-                      <span className="font-medium text-[11px] flex items-center gap-1">
-                        <Package className="w-3 h-3" /> 30 / 60 / 69 / 1,000kg
+            {products.map((p, idx) => (
+              <ScrollReveal key={p.id} variant="card" staggerIndex={idx} columns={3} className="h-full">
+                <div
+                  className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-5 flex flex-col justify-between space-y-4"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-sm font-bold text-[#00552B] dark:text-[#C6A667]">{p.sku}</span>
+                      <span className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                        {p.status === 'active'
+                          ? t('Lô tham chiếu hoạt động', 'Active Lot')
+                          : t('Đặt hàng cấu hình', 'Configurable')}
                       </span>
                     </div>
-                  </div>
-                </div>
 
-                <div className="pt-3 border-t border-[#202020]/8 dark:border-white/10 space-y-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Giá tham chiếu / kg', 'Ref. Price / kg')}</span>
-                    <span className="font-mono font-bold text-sm text-[#202020] dark:text-[#F1EFEA] tabular-nums">
-                      {formatPrice(p.price_vnd, p.price_usd)}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openModal(p, 'sample_request')}
-                      className="py-2 px-3 bg-[#00552B] text-white text-xs font-semibold rounded hover:bg-[#003D25] cursor-pointer"
-                    >
-                      {t('Yêu cầu mẫu', 'Request Sample')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openModal(p, 'green_quotation')}
-                      className="py-2 px-3 border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold rounded hover:bg-[#00552B]/5 cursor-pointer"
-                    >
-                      {t('Yêu cầu báo giá', 'Get Quotation')}
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px] pt-1">
-                    <Link to={localePath(`/product/${p.slug}`)} className="inline-flex items-center gap-1 text-[#00552B] dark:text-[#C6A667] hover:underline">
-                      <FileText className="w-3.5 h-3.5" /> {t('Chi tiết kỹ thuật', 'Full Spec')}
+                    <Link to={localePath(`/product/${p.slug}`)} className="block text-base font-bold text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667]">
+                      {lang === 'vi' ? p.name_vi : p.name_en}
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => downloadSpecSheet(p)}
-                      className="inline-flex items-center gap-1 text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#202020] dark:hover:text-white cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5" /> {t('Tải Spec (.txt)', 'Download Spec')}
-                    </button>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs pt-1 text-[#202020]/75 dark:text-[#F1EFEA]/75 border-t border-[#202020]/8 dark:border-white/10">
+                      <div>
+                        <span className="text-[#202020]/50 dark:text-[#F1EFEA]/50 block">{t('Phân loại', 'Type')}</span>
+                        <span className="font-medium">{localizeCoffeeType(p.coffee_type, lang)}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#202020]/50 dark:text-[#F1EFEA]/50 block">{t('Sàng & Chế biến', 'Screen & Process')}</span>
+                        <span className="font-medium">{p.screen_size} · {p.processing_method}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#202020]/50 dark:text-[#F1EFEA]/50 block">{t('Độ ẩm / Tỷ trọng', 'Moisture / Density')}</span>
+                        <span className="font-medium text-[11px]">{p.moisture_content}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#202020]/50 dark:text-[#F1EFEA]/50 block">{t('Đóng gói', 'Packaging')}</span>
+                        <span className="font-medium text-[11px] flex items-center gap-1">
+                          <Package className="w-3 h-3" /> 30 / 60 / 69 / 1,000kg
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-[#202020]/8 dark:border-white/10 space-y-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Giá tham chiếu / kg', 'Ref. Price / kg')}</span>
+                      <span className="font-mono font-bold text-sm text-[#202020] dark:text-[#F1EFEA] tabular-nums">
+                        {formatPrice(p.price_vnd, p.price_usd)}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openModal(p, 'sample_request')}
+                        className="py-2 px-3 bg-[#00552B] text-white text-xs font-semibold rounded hover:bg-[#003D25] cursor-pointer"
+                      >
+                        {t('Yêu cầu mẫu', 'Request Sample')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openModal(p, 'green_quotation')}
+                        className="py-2 px-3 border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold rounded hover:bg-[#00552B]/5 cursor-pointer"
+                      >
+                        {t('Yêu cầu báo giá', 'Get Quotation')}
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] pt-1">
+                      <Link to={localePath(`/product/${p.slug}`)} className="inline-flex items-center gap-1 text-[#00552B] dark:text-[#C6A667] hover:underline">
+                        <FileText className="w-3.5 h-3.5" /> {t('Chi tiết kỹ thuật', 'Full Spec')}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => downloadSpecSheet(p)}
+                        className="inline-flex items-center gap-1 text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#202020] dark:hover:text-white cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" /> {t('Tải Spec (.txt)', 'Download Spec')}
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
+              </ScrollReveal>
             ))}
           </div>
         )}

@@ -103,7 +103,7 @@ const LINK_PRESETS = [
   { value: '/account?tab=orders', labelVi: 'Quản lý Đơn hàng (/account?tab=orders)', labelEn: 'Member Orders' },
   { value: '/account?tab=profile', labelVi: 'Hồ sơ & Bảo mật Vân tay (/account?tab=profile)', labelEn: 'Profile & Biometrics' },
   { value: '/brewing-handbook', labelVi: 'Cẩm nang Pha chế (/brewing-handbook)', labelEn: 'Brewing Handbook' },
-  { value: '/play', labelVi: 'Khu vực 16 Mini-Game (/play)', labelEn: '16 Mini-Games (/play)' },
+  { value: '/play', labelVi: 'Khu vực 22 Mini-Game (/play)', labelEn: '22 Mini-Games (/play)' },
 ];
 
 export const AdminNotificationsCenter: React.FC<AdminNotificationsCenterProps> = ({ customers }) => {

@@ -6,6 +6,7 @@ import { CafeMarginCalculator } from '../components/CafeMarginCalculator';
 import { GiftVoucherModal } from '../components/GiftVoucherModal';
 import { RecentlyViewedStrip, recordRecentlyViewed } from '../components/RecentlyViewedStrip';
 import { MediaImage } from '../components/MediaImage';
+import { ScrollReveal } from '../components/ScrollReveal';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { getProductGallery } from '../lib/media';
@@ -1172,7 +1173,7 @@ export const ProductDetailPage: React.FC = () => {
 
       {/* Customer Reviews with Real Photos & 4-Axis Sensory Profile */}
       <section className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-8 space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <ScrollReveal variant="header" className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
               {t('Đánh giá thực tế & Cảm quan 4 trục từ Khách hàng', 'Verified Photo Reviews & 4-Axis Sensory Profile')}
@@ -1194,7 +1195,7 @@ export const ProductDetailPage: React.FC = () => {
               </p>
             </div>
           )}
-        </div>
+        </ScrollReveal>
 
         {/* Aggregate Community 4-Axis Sensory Bars & Photo Strip */}
         {reviews.length > 0 && (() => {
@@ -1536,12 +1537,12 @@ export const ProductDetailPage: React.FC = () => {
 
         return (
           <section className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-8 space-y-5">
-            <div className="flex items-center gap-2">
+            <ScrollReveal variant="header" className="flex items-center gap-2">
               <HelpCircle className="w-5 h-5 text-[#00552B] dark:text-[#C6A667]" />
               <h2 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
                 {t('Câu hỏi Thường gặp Về Sản phẩm', 'Product & Brewing FAQ')}
               </h2>
-            </div>
+            </ScrollReveal>
             <div className="divide-y divide-[#202020]/10 dark:divide-white/10">
               {faqList.map((item, idx) => {
                 const isOpen = openFaqIdx === idx;
@@ -1572,7 +1573,7 @@ export const ProductDetailPage: React.FC = () => {
       {/* Deepen Your Knowledge — Bidirectional Journal Discovery */}
       {matchedJournalArticles.length > 0 && (
         <section className="space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <ScrollReveal variant="header" className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-[11px] uppercase tracking-[0.22em] text-[#00552B] dark:text-[#C6A667] font-semibold flex items-center gap-1.5">
                 <BookOpen className="w-3.5 h-3.5" />
@@ -1588,34 +1589,35 @@ export const ProductDetailPage: React.FC = () => {
             >
               {t('Khám phá thư viện kiến thức B001–B050 →', 'Explore B001–B050 Journal →')}
             </Link>
-          </div>
+          </ScrollReveal>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {matchedJournalArticles.map((art) => (
-              <Link
-                key={art.slug}
-                to={localePath(`/journal/${art.slug}`)}
-                className="group bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-5 flex flex-col justify-between gap-3 hover:border-[#00552B]/40 dark:hover:border-[#C6A667]/40 hover:-translate-y-0.5 transition-all"
-              >
-                <div className="space-y-2">
-                  <p className="text-[11px] font-medium text-[#202020]/55 dark:text-[#F1EFEA]/55">
-                    <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667]">
-                      {art.nodeMeta?.code || 'JOURNAL'}
-                    </span>
-                    {' · '}
-                    <span>{localizeJournalCategory(art.category, lang)}</span>
-                    {art.reading_time ? ` · ${art.reading_time}` : ''}
-                  </p>
-                  <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] leading-snug line-clamp-2 group-hover:text-[#00552B] dark:group-hover:text-[#C6A667] transition-colors">
-                    {lang === 'vi' ? art.title_vi : art.title_en}
-                  </h3>
-                  <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 leading-relaxed line-clamp-3">
-                    {lang === 'vi' ? art.excerpt_vi : art.excerpt_en}
-                  </p>
-                </div>
-                <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1 pt-1">
-                  {t('Đọc bài phân tích', 'Read Analysis')} →
-                </span>
-              </Link>
+            {matchedJournalArticles.map((art, idx) => (
+              <ScrollReveal key={art.slug} variant="card" staggerIndex={idx} columns={4} className="h-full">
+                <Link
+                  to={localePath(`/journal/${art.slug}`)}
+                  className="group h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-5 flex flex-col justify-between gap-3 hover:border-[#00552B]/40 dark:hover:border-[#C6A667]/40 hover:-translate-y-0.5 transition-all"
+                >
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-medium text-[#202020]/55 dark:text-[#F1EFEA]/55">
+                      <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667]">
+                        {art.nodeMeta?.code || 'JOURNAL'}
+                      </span>
+                      {' · '}
+                      <span>{localizeJournalCategory(art.category, lang)}</span>
+                      {art.reading_time ? ` · ${art.reading_time}` : ''}
+                    </p>
+                    <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] leading-snug line-clamp-2 group-hover:text-[#00552B] dark:group-hover:text-[#C6A667] transition-colors">
+                      {lang === 'vi' ? art.title_vi : art.title_en}
+                    </h3>
+                    <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 leading-relaxed line-clamp-3">
+                      {lang === 'vi' ? art.excerpt_vi : art.excerpt_en}
+                    </p>
+                  </div>
+                  <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1 pt-1">
+                    {t('Đọc bài phân tích', 'Read Analysis')} →
+                  </span>
+                </Link>
+              </ScrollReveal>
             ))}
           </div>
         </section>
@@ -1624,25 +1626,28 @@ export const ProductDetailPage: React.FC = () => {
       {/* Related Products */}
       {related.length > 0 && (
         <section className="space-y-6">
-          <h2 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">{t('Sản phẩm liên quan', 'Related Products')}</h2>
+          <ScrollReveal variant="header">
+            <h2 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">{t('Sản phẩm liên quan', 'Related Products')}</h2>
+          </ScrollReveal>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {related.map((r) => (
-              <Link
-                key={r.id}
-                to={localePath(`/product/${r.slug}`)}
-                className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden hover:-translate-y-0.5 transition-transform"
-              >
-                <div className="aspect-[4/5] bg-[#F8F5EF] dark:bg-[#0E1512]">
-                  <MediaImage imageKey={r.image_key} alt={lang === 'vi' ? r.name_vi : r.name_en} brandMark="bottom-left" className="w-full h-full object-cover" />
-                </div>
-                <div className="p-4 space-y-1">
-                  <span className="text-[11px] font-mono text-[#00552B] dark:text-[#C6A667]">{r.sku}</span>
-                  <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] line-clamp-1">{lang === 'vi' ? r.name_vi : r.name_en}</h3>
-                  <span className="text-xs font-semibold text-[#202020] dark:text-[#F1EFEA] tabular-nums block">
-                    {formatPrice(r.price_vnd, r.price_usd)}
-                  </span>
-                </div>
-              </Link>
+            {related.map((r, idx) => (
+              <ScrollReveal key={r.id} variant="card" staggerIndex={idx} columns={4} className="h-full">
+                <Link
+                  to={localePath(`/product/${r.slug}`)}
+                  className="block h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden hover:-translate-y-0.5 transition-transform"
+                >
+                  <div className="aspect-[4/5] bg-[#F8F5EF] dark:bg-[#0E1512]">
+                    <MediaImage imageKey={r.image_key} alt={lang === 'vi' ? r.name_vi : r.name_en} brandMark="bottom-left" className="w-full h-full object-cover" />
+                  </div>
+                  <div className="p-4 space-y-1">
+                    <span className="text-[11px] font-mono text-[#00552B] dark:text-[#C6A667]">{r.sku}</span>
+                    <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] line-clamp-1">{lang === 'vi' ? r.name_vi : r.name_en}</h3>
+                    <span className="text-xs font-semibold text-[#202020] dark:text-[#F1EFEA] tabular-nums block">
+                      {formatPrice(r.price_vnd, r.price_usd)}
+                    </span>
+                  </div>
+                </Link>
+              </ScrollReveal>
             ))}
           </div>
         </section>

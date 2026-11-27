@@ -660,6 +660,69 @@ class RoarGameSoundEngine {
     this.playNoiseBurst(0.14, 720, 'lowpass', 0.075, 0.01, 200);
   }
 
+  lattePour() {
+    this.playNoiseBurst(0.08, 950, 'bandpass', 0.028, 0, 520);
+    this.playTone(420, 0.06, 'sine', 0.022, 0);
+  }
+
+  roastCrack(intense = false) {
+    this.playNoiseBurst(0.045, intense ? 3400 : 2500, 'highpass', intense ? 0.085 : 0.055, 0, 1100);
+    this.playTone(intense ? 1280 : 940, 0.035, 'triangle', 0.045, 0);
+  }
+
+  roastDrop() {
+    this.playNoiseBurst(0.28, 1800, 'bandpass', 0.075, 0, 420);
+    this.playPitchSweep(360, 120, 0.22, 'triangle', 0.07, 0);
+  }
+
+  stackLand() {
+    this.playPitchSweep(240, 120, 0.07, 'triangle', 0.07, 0);
+    this.playTone(340, 0.05, 'sine', 0.04, 0.01);
+  }
+
+  stackPerfect(combo = 1) {
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+    const base = scale[Math.min(Math.max(combo - 1, 0), scale.length - 1)];
+    this.playTone(base, 0.14, 'sine', 0.075, 0);
+    this.playTone(base * 1.5, 0.18, 'triangle', 0.06, 0.045);
+    if (combo >= 5) {
+      this.playTone(base * 2, 0.25, 'sine', 0.065, 0.09);
+    }
+  }
+
+  pinballFlipper() {
+    this.playPitchSweep(180, 420, 0.055, 'triangle', 0.065, 0);
+    this.playNoiseBurst(0.035, 1900, 'bandpass', 0.04, 0, 800);
+  }
+
+  pinballBumper(combo = 1) {
+    const f = 480 + Math.min(combo, 8) * 75;
+    this.playTone(f, 0.09, 'triangle', 0.08, 0);
+    this.playTone(f * 1.5, 0.12, 'sine', 0.065, 0.025);
+  }
+
+  pinballLaunch() {
+    this.playPitchSweep(160, 680, 0.22, 'sawtooth', 0.055, 0);
+    this.playNoiseBurst(0.14, 1500, 'bandpass', 0.05, 0, 600);
+  }
+
+  dashJump() {
+    this.playPitchSweep(260, 640, 0.12, 'sine', 0.065, 0);
+  }
+
+  dashSwitch() {
+    this.playTone(460, 0.045, 'triangle', 0.04, 0);
+  }
+
+  wordKey() {
+    this.playTone(540, 0.035, 'triangle', 0.045, 0);
+  }
+
+  wordWrong() {
+    this.playTone(210, 0.12, 'sawtooth', 0.045, 0);
+    this.playTone(170, 0.14, 'sawtooth', 0.04, 0.06);
+  }
+
   toggleLofi(): boolean {
     if (this.lofiActive) {
       this.stopLofi();

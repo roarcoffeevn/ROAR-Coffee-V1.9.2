@@ -31,6 +31,12 @@ import { AdminGamesAnalytics } from './AdminGamesAnalytics';
 
 const GAME_LABELS: Record<GameKey, string> = {
   wheel: 'Vòng Quay May Mắn',
+  latteart: 'ROAR Latte Art Studio · Vẽ Bọt Sữa',
+  roaster: 'Master Roaster · Rang Hạt Cư M\'gar',
+  phinstack: 'Phin Stack Tower · Xếp Tháp Phin',
+  pinball: 'ROAR Pinball Cao Nguyên · Bắn Bi 2D',
+  beandash: 'ROAR Bean Dash · Shipper Vượt Phố',
+  wordbrew: 'Word Brew · Ô Chữ Cà Phê Mỗi Ngày',
   mergecup: 'ROAR Merge Cup · Hợp Nhất Ly',
   tripletile: 'ROAR Triple Tile · Ghép 3 Tầng',
   layersort: 'Coffee Layer Sort · Rót Tầng',

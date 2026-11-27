@@ -1338,7 +1338,7 @@ export const CheckoutPage: React.FC = () => {
                 <div>
                   <p className="font-bold text-[#C6A667]">
                     {t(
-                      `Tặng ngay +${confirmedOrder.orderBonusPoints} điểm ROAR Play (+2 lượt chơi 16 Mini-Game)!`,
+                      `Tặng ngay +${confirmedOrder.orderBonusPoints} điểm ROAR Play (+2 lượt chơi 22 Mini-Game)!`,
                       `Unlocked +${confirmedOrder.orderBonusPoints} Instant ROAR Play Points (+2 Mini-Game Plays)!`
                     )}
                   </p>

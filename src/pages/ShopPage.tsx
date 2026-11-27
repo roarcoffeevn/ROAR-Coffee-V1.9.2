@@ -4,6 +4,7 @@ import { ArrowRight, Check, ChevronLeft, ChevronRight, Eye, Gamepad2, Gift, Hear
 import { GiftVoucherModal } from '../components/GiftVoucherModal';
 import { MediaImage } from '../components/MediaImage';
 import { RecentlyViewedStrip } from '../components/RecentlyViewedStrip';
+import { ScrollReveal } from '../components/ScrollReveal';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { parseCategoryBanners } from '../lib/categoryBanners';
@@ -105,7 +106,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
 
   return (
     <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 sm:py-10 space-y-3.5 sm:space-y-7">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-2.5 sm:gap-4 border-b border-[#202020]/10 dark:border-white/10 pb-3.5 sm:pb-6">
+      <ScrollReveal variant="header" className="flex flex-col md:flex-row md:items-end justify-between gap-2.5 sm:gap-4 border-b border-[#202020]/10 dark:border-white/10 pb-3.5 sm:pb-6">
         <div className="space-y-0.5 sm:space-y-1">
           <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
             {t('Danh mục Sản phẩm Chính thức', 'Official ROAR COFFEE Catalog')}
@@ -176,7 +177,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
             <span className="hidden sm:inline">{t('Mở Ma Trận Nhân Xanh (27 SKUs) →', 'B2B Green Beans Matrix →')}</span>
           </Link>
         </div>
-      </div>
+      </ScrollReveal>
 
       {/* Filters Bar */}
       <div className="flex flex-col lg:flex-row gap-2.5 sm:gap-4 items-stretch lg:items-center justify-between">
@@ -274,7 +275,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                   <Gamepad2 className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
                   <p className="text-[#202020]/80 dark:text-[#F1EFEA]/80 truncate">
                     {t(
-                      'Mỗi đơn từ 100k tặng ngay +40 điểm ROAR (+2 lượt chơi 16 Mini-Game săn quà & voucher giảm giá).',
+                      'Mỗi đơn từ 100k tặng ngay +40 điểm ROAR (+2 lượt chơi 22 Mini-Game săn quà & voucher giảm giá).',
                       'Every order from 100k VND earns +40 instant ROAR points (+2 Mini-Game plays for gifts & vouchers).'
                     )}
                   </p>
@@ -283,7 +284,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                   to={localePath('/play')}
                   className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap shrink-0"
                 >
-                  {t('Chơi 16 Mini-Game săn mã →', 'Play & Win Vouchers →')}
+                  {t('Chơi 22 Mini-Game săn mã →', 'Play 22 Mini-Games →')}
                 </Link>
               </>
             )}
@@ -531,12 +532,12 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
 
         return (
           <div className={gridClass}>
-            {products.map((p) => {
+            {products.map((p, idx) => {
               const wished = wishlist.includes(p.slug);
               return (
+                <ScrollReveal key={p.id} variant="card" staggerIndex={idx} columns={isAllGrid ? 5 : 3} className="h-full">
                 <div
-                  key={p.id}
-                  className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/8 dark:border-white/10 overflow-hidden flex flex-col justify-between group hover:-translate-y-0.5 transition-transform"
+                  className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/8 dark:border-white/10 overflow-hidden flex flex-col justify-between group hover:-translate-y-0.5 transition-transform"
                 >
                   <div>
                     <div className="relative aspect-[4/5] bg-[#F8F5EF] dark:bg-[#0E1512] overflow-hidden">
@@ -896,6 +897,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                     </div>
                   )}
                 </div>
+                </ScrollReveal>
               );
             })}
           </div>

@@ -2282,6 +2282,12 @@ export async function handleStaticApiFallback(
         'layersort',
         'baristarush',
         'woodbolts',
+        'latteart',
+        'roaster',
+        'phinstack',
+        'pinball',
+        'beandash',
+        'wordbrew',
       ] as const) {
         if (!state.gameRewards.some((r) => r.game_key === defKey)) {
           for (const rw of DEFAULT_GAME_REWARDS.filter((x) => x.game_key === defKey)) {
@@ -2372,6 +2378,12 @@ export async function handleStaticApiFallback(
       'layersort',
       'baristarush',
       'woodbolts',
+      'latteart',
+      'roaster',
+      'phinstack',
+      'pinball',
+      'beandash',
+      'wordbrew',
     ];
     if (scoreGated.includes(gameKey) && score < Number(cfg.min_score_to_win || 0)) {
       state.gamePlays!.unshift({ id: Date.now(), user_id: me.id, game_key: gameKey, play_date: today, used_points: usedPoints, score });

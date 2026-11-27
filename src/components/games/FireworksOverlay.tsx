@@ -5,6 +5,7 @@ interface FireworksOverlayProps {
   active: boolean;
   className?: string;
   withSound?: boolean;
+  onDone?: () => void;
 }
 
 interface FireworkRocket {
@@ -42,6 +43,7 @@ export const FireworksOverlay: React.FC<FireworksOverlayProps> = ({
   active,
   className = '',
   withSound = true,
+  onDone,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -163,6 +165,17 @@ export const FireworksOverlay: React.FC<FireworksOverlayProps> = ({
       window.clearInterval(intervalId);
     };
   }, [active, withSound]);
+
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+
+  useEffect(() => {
+    if (!active || !onDoneRef.current) return;
+    const doneTimer = window.setTimeout(() => {
+      onDoneRef.current?.();
+    }, 3400);
+    return () => window.clearTimeout(doneTimer);
+  }, [active]);
 
   if (!active) return null;
 
