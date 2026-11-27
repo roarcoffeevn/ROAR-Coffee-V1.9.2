@@ -342,7 +342,7 @@ export const FlashComboSection: React.FC<FlashComboSectionProps> = ({ products }
   };
 
   return (
-    <section id="combos" className="max-w-[1280px] mx-auto px-6 py-14 space-y-8">
+    <section id="combos" className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
       <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#202020]/10 dark:border-white/10 pb-5">
         <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5">

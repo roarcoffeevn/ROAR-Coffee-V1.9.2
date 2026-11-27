@@ -739,7 +739,7 @@ export const HomePage: React.FC = () => {
       <DailyChillRitualBar />
 
       {/* CLEAN 2-COLUMN EDITORIAL FEATURE SPLIT: ROAR PLAY & WIN (22 GAMES) + GIFT VOUCHERS */}
-      <section id="games-launcher" className="max-w-[1280px] mx-auto px-5 sm:px-6 pt-6 pb-2 scroll-mt-24">
+      <section id="games-launcher" className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-4 pb-2 scroll-mt-24">
         {(() => {
           const filteredShowcaseItems =
             selectedShowcaseCat === 'all'
@@ -1099,7 +1099,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 2. BRAND INTRODUCTION (with Official Vertical Logo) */}
-      <section className="max-w-[1280px] mx-auto px-6 py-16 lg:py-20 border-b border-[#202020]/10 dark:border-white/10">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-10 border-b border-[#202020]/10 dark:border-white/10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-5">
             <div className="relative overflow-hidden w-full bg-white dark:bg-[#14201A] p-8 sm:p-10 rounded-2xl border border-[#202020]/10 dark:border-[#C6A667]/20 shadow-sm flex flex-col items-center text-center">
@@ -1166,7 +1166,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 2B. DIRECT SHOP-BY-CATEGORY DIRECTORY */}
-      <section className="max-w-[1280px] mx-auto px-6 pt-14 pb-2 space-y-6">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-7 sm:pt-9 pb-2 space-y-4">
         <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
@@ -1265,7 +1265,7 @@ export const HomePage: React.FC = () => {
       </div>
 
       {/* 2D. ROAR SIGNATURE EXPERIENCE STRIP: SUBSCRIPTION · TRACEABILITY · INTERACTIVE GIFT */}
-      <section id="subscription-trace" className="max-w-[1280px] mx-auto px-6 pt-4 pb-6 scroll-mt-32">
+      <section id="subscription-trace" className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 scroll-mt-32">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <ScrollReveal variant="card" staggerIndex={0} columns={3} className="h-full">
             <Link
@@ -1348,7 +1348,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 3. FEATURED COFFEE COLLECTIONS */}
-      <section id="featured-catalog" className="max-w-[1280px] mx-auto px-6 py-16 space-y-8 scroll-mt-32">
+      <section id="featured-catalog" className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-5 scroll-mt-32">
         <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
@@ -1459,8 +1459,8 @@ export const HomePage: React.FC = () => {
           : '';
 
         return (
-          <section className="bg-[#EFECE4] dark:bg-[#0B120E] border-y border-[#202020]/10 dark:border-[#C6A667]/15 py-16 sm:py-20">
-            <div className="max-w-[1280px] mx-auto px-6 space-y-10">
+          <section className="bg-[#EFECE4] dark:bg-[#0B120E] border-y border-[#202020]/10 dark:border-[#C6A667]/15 py-9 sm:py-12">
+            <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-6">
               <ScrollReveal variant="header" className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div className="space-y-2 max-w-2xl">
                   <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
@@ -1722,7 +1722,7 @@ export const HomePage: React.FC = () => {
       })()}
 
       {/* 5. GREEN COFFEE BEANS (B2B CONFIGURABLE MATRIX GATEWAY) */}
-      <section className="max-w-[1280px] mx-auto px-6 py-16">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-10">
         <div className="bg-[#003D25] text-white rounded-2xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <ScrollReveal variant="header" className="lg:col-span-6 space-y-4">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C6A667]">
@@ -1809,7 +1809,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 6. VIETNAMESE COFFEE ORIGIN MAP */}
-      <section className="max-w-[1280px] mx-auto px-6 py-10 space-y-6">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-4">
         <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
@@ -1824,7 +1824,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 7 & 8. FROM FARM TO CUP + BREWING EXPERIENCE */}
-      <section className="max-w-[1280px] mx-auto px-6 py-16 grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 sm:py-9 grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
         <ScrollReveal variant="card" staggerIndex={0} columns={2} className="h-full">
           <div className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-7 flex flex-col justify-between space-y-6">
             <div className="space-y-3">
@@ -1875,7 +1875,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 9. SIGNATURE RESERVE LUXURY SPOTLIGHT */}
-      <section className="relative overflow-hidden bg-[#070807] text-[#F8F5EF] py-14 sm:py-20 border-y border-[#C6A667]/20">
+      <section className="relative overflow-hidden bg-[#070807] text-[#F8F5EF] py-9 sm:py-12 border-y border-[#C6A667]/20">
         {/* Subtle atmospheric champagne & forest glow */}
         <div
           aria-hidden="true"
@@ -2026,7 +2026,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 10 & 11. WHOLESALE / DISTRIBUTION + OEM & EXPORT */}
-      <section className="max-w-[1280px] mx-auto px-6 py-16 grid grid-cols-1 md:grid-cols-2 gap-8">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 sm:py-9 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
         <ScrollReveal variant="card" staggerIndex={0} columns={2} className="h-full">
           <div className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-8 space-y-4">
             <PackageCheck className="w-6 h-6 text-[#00552B] dark:text-[#C6A667]" />
@@ -2067,7 +2067,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 12 & 13. MEMBER BENEFITS & ACTIVE PROMOTIONS */}
-      <section className="bg-white dark:bg-[#131D18] border-y border-[#202020]/10 dark:border-white/10 py-16">
+      <section className="bg-white dark:bg-[#131D18] border-y border-[#202020]/10 dark:border-white/10 py-8 sm:py-10">
         <div className="max-w-[1280px] mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <ScrollReveal variant="header" className="lg:col-span-5 space-y-4">
             <Award className="w-6 h-6 text-[#00552B] dark:text-[#C6A667]" />
@@ -2137,7 +2137,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 14. COFFEE JOURNAL */}
-      <section className="max-w-[1280px] mx-auto px-6 py-16 space-y-8">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-5">
         <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
