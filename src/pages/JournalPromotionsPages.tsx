@@ -220,13 +220,23 @@ export const JournalPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const q = search.trim().toLowerCase();
     if (category === 'saved') {
-      const q = search.trim().toLowerCase();
       const savedSet = new Set(savedSlugs);
       const filtered = allArticles.filter((a) => {
         if (!savedSet.has(a.slug)) return false;
         if (!q) return true;
         return `${a.title_vi} ${a.title_en} ${a.excerpt_vi} ${a.slug}`.toLowerCase().includes(q);
+      });
+      setArticles(filtered);
+      return;
+    }
+    if (allArticles.length > 0) {
+      const filtered = allArticles.filter((a) => {
+        if (category !== 'all' && a.category !== category) return false;
+        if (!q) return true;
+        const code = getNodeBySlug(a.slug)?.code || '';
+        return `${code} ${a.title_vi} ${a.title_en} ${a.excerpt_vi} ${a.excerpt_en} ${a.slug}`.toLowerCase().includes(q);
       });
       setArticles(filtered);
       return;

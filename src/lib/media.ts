@@ -30,6 +30,18 @@ import journalDefectSorting from '../assets/images/journal_defect_sorting_179568
 import journalWaterChemistry from '../assets/images/journal_water_chemistry_1795684605095.jpg';
 import journalCuppingLab from '../assets/images/journal_cupping_lab_1795684605578.jpg';
 import journalSustainableFarm from '../assets/images/journal_sustainable_farm_1795684605480.jpg';
+import journalEthiopiaHeritage from '../assets/images/journal_ethiopia_heritage_1795746085734.jpg';
+import journalRoastDegrees from '../assets/images/journal_roast_degrees_1795746088222.jpg';
+import journalDegassingBloom from '../assets/images/journal_degassing_bloom_1795746087836.jpg';
+import journalSuaDaCulture from '../assets/images/journal_sua_da_culture_1795746088994.jpg';
+import journalAnaerobicFerment from '../assets/images/journal_anaerobic_ferment_1795746090910.jpg';
+import journalGreenWarehouse from '../assets/images/journal_green_warehouse_1795746090211.jpg';
+import journalLatteArtMilk from '../assets/images/journal_latte_art_milk_1795746091264.jpg';
+import journalFarmerHarvest from '../assets/images/journal_farmer_harvest_1795746092703.jpg';
+import journalTraceabilityLot from '../assets/images/journal_traceability_lot_1795746093905.jpg';
+import journalClimateHighlands from '../assets/images/journal_climate_highlands_1795746093325.jpg';
+import journalCommodityExchange from '../assets/images/journal_commodity_exchange_1795746095129.jpg';
+import journalEspressoCrema from '../assets/images/journal_espresso_crema_1795746096613.jpg';
 import pepperGroundBlackJar from '../assets/images/pepper_ground_black_jar_1795427600636.jpg';
 import pepperHulledWhiteJar from '../assets/images/pepper_hulled_white_jar_1795427600767.jpg';
 import pepperBlackGrinderJar from '../assets/images/pepper_black_grinder_jar_1795427602042.jpg';
@@ -78,6 +90,18 @@ export const MEDIA_ASSETS: Record<string, string> = {
   journal_water_chemistry: journalWaterChemistry,
   journal_cupping_lab: journalCuppingLab,
   journal_sustainable_farm: journalSustainableFarm,
+  journal_ethiopia_heritage: journalEthiopiaHeritage,
+  journal_roast_degrees: journalRoastDegrees,
+  journal_degassing_bloom: journalDegassingBloom,
+  journal_sua_da_culture: journalSuaDaCulture,
+  journal_anaerobic_ferment: journalAnaerobicFerment,
+  journal_green_warehouse: journalGreenWarehouse,
+  journal_latte_art_milk: journalLatteArtMilk,
+  journal_farmer_harvest: journalFarmerHarvest,
+  journal_traceability_lot: journalTraceabilityLot,
+  journal_climate_highlands: journalClimateHighlands,
+  journal_commodity_exchange: journalCommodityExchange,
+  journal_espresso_crema: journalEspressoCrema,
   pepper_ground_black_jar: pepperGroundBlackJar,
   pepper_hulled_white_jar: pepperHulledWhiteJar,
   pepper_black_grinder_jar: pepperBlackGrinderJar,
@@ -148,6 +172,18 @@ export const BUILTIN_MEDIA_ITEMS: BuiltinMediaItem[] = [
   { key: 'journal_water_chemistry', labelVi: 'Tạp chí: Rót Pour-Over & Chiết xuất V60', labelEn: 'Journal: Precision Pour-Over & Bloom Extraction', category: 'Tạp chí', url: journalWaterChemistry },
   { key: 'journal_cupping_lab', labelVi: 'Tạp chí: Phòng Lab Cupping Q-Grader', labelEn: 'Journal: Specialty Coffee Cupping Session', category: 'Tạp chí', url: journalCuppingLab },
   { key: 'journal_sustainable_farm', labelVi: 'Tạp chí: Nông lâm kết hợp & Vườn cà phê bền vững', labelEn: 'Journal: Sustainable Highland Shade Agroforestry', category: 'Tạp chí', url: journalSustainableFarm },
+  { key: 'journal_ethiopia_heritage', labelVi: 'Tạp chí: Cội nguồn Ethiopia & Di sản Cà phê Rừng', labelEn: 'Journal: Ethiopian Heritage Coffee Forest', category: 'Tạp chí', url: journalEthiopiaHeritage },
+  { key: 'journal_roast_degrees', labelVi: 'Tạp chí: So sánh 3 cấp độ rang Light · Medium · Dark', labelEn: 'Journal: Light, Medium & Dark Roast Comparison', category: 'Tạp chí', url: journalRoastDegrees },
+  { key: 'journal_degassing_bloom', labelVi: 'Tạp chí: Ủ nở Bloom & Khí CO2 Degassing sau rang', labelEn: 'Journal: Fresh Roast Degassing & Pour-Over Bloom', category: 'Tạp chí', url: journalDegassingBloom },
+  { key: 'journal_sua_da_culture', labelVi: 'Tạp chí: Văn hóa Cà Phê Sữa Đá Phin Đồng Sài Gòn', labelEn: 'Journal: Vietnamese Ca Phe Sua Da Culture', category: 'Tạp chí', url: journalSuaDaCulture },
+  { key: 'journal_anaerobic_ferment', labelVi: 'Tạp chí: Bồn lên men Yếm khí Anaerobic & Sơ chế mới', labelEn: 'Journal: Anaerobic Fermentation Steel Tanks', category: 'Tạp chí', url: journalAnaerobicFerment },
+  { key: 'journal_green_warehouse', labelVi: 'Tạp chí: Kho bảo quản Nhân xanh chuẩn độ ẩm & GrainPro', labelEn: 'Journal: Green Coffee Storage Warehouse', category: 'Tạp chí', url: journalGreenWarehouse },
+  { key: 'journal_latte_art_milk', labelVi: 'Tạp chí: Cân bằng Espresso & Nghệ thuật tạo bọt sữa', labelEn: 'Journal: Espresso & Silky Microfoam Milk Pairing', category: 'Tạp chí', url: journalLatteArtMilk },
+  { key: 'journal_farmer_harvest', labelVi: 'Tạp chí: Người nông dân Tây Nguyên thu hái chín đỏ', labelEn: 'Journal: Highland Farmer Selective Ripe Harvest', category: 'Tạp chí', url: journalFarmerHarvest },
+  { key: 'journal_traceability_lot', labelVi: 'Tạp chí: Hồ sơ Truy xuất Nguồn gốc & Mẫu thử Lô hạt', labelEn: 'Journal: Lot Traceability & Sample Verification', category: 'Tạp chí', url: journalTraceabilityLot },
+  { key: 'journal_climate_highlands', labelVi: 'Tạp chí: Đồi Cà phê Cao nguyên, Sương sớm & Biến đổi Khí hậu', labelEn: 'Journal: Misty Highland Coffee Hills & Climate', category: 'Tạp chí', url: journalClimateHighlands },
+  { key: 'journal_commodity_exchange', labelVi: 'Tạp chí: Chuỗi Giá trị Cà phê & Thương hiệu Đặc sản', labelEn: 'Journal: Coffee Value Chain & Specialty Craft', category: 'Tạp chí', url: journalCommodityExchange },
+  { key: 'journal_espresso_crema', labelVi: 'Tạp chí: Chiết xuất Espresso Bottomless & Lớp Crema Vằn Hổ', labelEn: 'Journal: Bottomless Espresso Tiger-Striped Crema', category: 'Tạp chí', url: journalEspressoCrema },
   { key: 'pepper_ground_black_jar', labelVi: 'Tiêu Đen Xay Nguyên Chất (Hũ 45g / 90g)', labelEn: 'Pure Ground Black Pepper Jar (45g / 90g)', category: 'Tiêu Tây Nguyên', url: pepperGroundBlackJar },
   { key: 'pepper_hulled_white_jar', labelVi: 'Tiêu Đen Sọ Nguyên Hạt (Hũ 45g / 90g)', labelEn: 'Whole Hulled Pepper Jar (45g / 90g)', category: 'Tiêu Tây Nguyên', url: pepperHulledWhiteJar },
   { key: 'pepper_black_grinder_jar', labelVi: 'Tiêu Đen Hạt Cối Xay 70g', labelEn: 'Black Peppercorns Built-In Grinder (70g)', category: 'Tiêu Tây Nguyên', url: pepperBlackGrinderJar },

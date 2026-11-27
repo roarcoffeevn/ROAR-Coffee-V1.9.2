@@ -1,7 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  CornerDownRight,
   Eye,
   EyeOff,
   FolderTree,
@@ -9,183 +12,25 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { useStore } from '../../context/StoreContext';
+import {
+  DEFAULT_CMS_CATEGORIES,
+  DEFAULT_CMS_MENUS,
+  QUICK_CMS_PAGES,
+  parseCmsCategories,
+  parseCmsMenus,
+  type CmsCategoryItem,
+  type CmsMenuItem,
+  type CmsMenuLocation,
+  type CmsSubMenuItem,
+} from '../../lib/cmsNavigation';
 
-export interface CmsMenuItem {
-  id: string;
-  location: 'header' | 'footer_explore' | 'footer_support';
-  labelVi: string;
-  labelEn: string;
-  path: string;
-  visible: boolean;
-  openInNewTab?: boolean;
-}
-
-export interface CmsCategoryItem {
-  id: string;
-  slug: string;
-  nameVi: string;
-  nameEn: string;
-  type: 'product' | 'journal';
-  descriptionVi: string;
-  descriptionEn: string;
-  visible: boolean;
-}
-
-export const DEFAULT_CMS_MENUS: CmsMenuItem[] = [
-  { id: 'm-home', location: 'header', labelVi: 'Trang chủ', labelEn: 'Home', path: '/', visible: true },
-  { id: 'm-shop', location: 'header', labelVi: 'Sản phẩm', labelEn: 'Shop', path: '/shop', visible: true },
-  { id: 'm-roasted', location: 'header', labelVi: 'Cà phê Rang xay', labelEn: 'Roasted Coffee', path: '/coffee/roasted', visible: true },
-  { id: 'm-beans', location: 'header', labelVi: 'Hạt rang (kg)', labelEn: 'Roasted Beans', path: '/coffee/roasted-beans', visible: true },
-  { id: 'm-green', location: 'header', labelVi: 'Cà phê Nhân xanh', labelEn: 'Green Coffee', path: '/coffee/green-coffee', visible: true },
-  { id: 'm-instant', location: 'header', labelVi: 'Hòa tan', labelEn: 'Instant Coffee', path: '/coffee/instant', visible: true },
-  { id: 'm-personalities', location: 'header', labelVi: '7 Cá tính', labelEn: '7 Personalities', path: '/personalities', visible: true },
-  { id: 'm-origins', location: 'header', labelVi: 'Vùng nguyên liệu', labelEn: 'Origins', path: '/origins', visible: true },
-  { id: 'm-journal', location: 'header', labelVi: 'Nhật ký', labelEn: 'Journal', path: '/journal', visible: true },
-  { id: 'm-promotions', location: 'header', labelVi: 'Ưu đãi', labelEn: 'Promotions', path: '/promotions', visible: true },
-  { id: 'm-about', location: 'header', labelVi: 'Về ROAR', labelEn: 'About', path: '/about', visible: true },
-  // Footer Explore
-  { id: 'fe-shop', location: 'footer_explore', labelVi: 'Cửa hàng cà phê', labelEn: 'Coffee Shop', path: '/shop', visible: true },
-  { id: 'fe-green', location: 'footer_explore', labelVi: 'Cà phê nhân xanh S14/S16/S18', labelEn: 'Green Coffee S14/S16/S18', path: '/coffee/green-beans', visible: true },
-  { id: 'fe-b2b', location: 'footer_explore', labelVi: 'Hợp tác B2B & Xuất khẩu', labelEn: 'B2B & Export', path: '/partners', visible: true },
-  { id: 'fe-journal', location: 'footer_explore', labelVi: 'Nhật ký & Kiến thức', labelEn: 'Journal & Guides', path: '/journal', visible: true },
-  // Footer Support
-  { id: 'fs-account', location: 'footer_support', labelVi: 'Tài khoản & Ví ROAR', labelEn: 'Account & ROAR Wallet', path: '/account', visible: true },
-  { id: 'fs-track', location: 'footer_support', labelVi: 'Tra cứu đơn hàng', labelEn: 'Track Order', path: '/orders/track', visible: true },
-  { id: 'fs-contact', location: 'footer_support', labelVi: 'Liên hệ & Showroom', labelEn: 'Contact & Showroom', path: '/contact', visible: true },
-];
-
-export const DEFAULT_CMS_CATEGORIES: CmsCategoryItem[] = [
-  {
-    id: 'cat-roasted-ground',
-    slug: 'roasted-coffee',
-    nameVi: 'Cà phê Rang Xay & Phin',
-    nameEn: 'Roasted & Phin Coffee',
-    type: 'product',
-    descriptionVi: 'Dòng cà phê rang xay chuẩn gu Việt & quốc tế',
-    descriptionEn: 'Signature roasted Vietnamese & international profiles',
-    visible: true,
-  },
-  {
-    id: 'cat-whole-beans',
-    slug: 'roasted-beans',
-    nameVi: 'Hạt Rang Nguyên Chất (5 mốc kg)',
-    nameEn: 'Whole Roasted Beans (5 kg tiers)',
-    type: 'product',
-    descriptionVi: '6 dòng hạt rang chuyên biệt cho quán & văn phòng',
-    descriptionEn: '6 specialty roasted bean lines for cafes & offices',
-    visible: true,
-  },
-  {
-    id: 'cat-green-beans',
-    slug: 'green-coffee',
-    nameVi: 'Cà phê Nhân Xanh S14/S16/S18',
-    nameEn: 'Green Coffee Beans S14/S16/S18',
-    type: 'product',
-    descriptionVi: '27 dòng nhân xanh tuyển chọn từ 10 vùng trồng Việt Nam',
-    descriptionEn: '27 curated green bean lots across 10 Vietnamese origins',
-    visible: true,
-  },
-  {
-    id: 'cat-pepper',
-    slug: 'pepper',
-    nameVi: 'Tiêu Đen & Tiêu Sọ Tây Nguyên',
-    nameEn: 'Highland Black & White Pepper',
-    type: 'product',
-    descriptionVi: '6 dòng tiêu xay, tiêu sọ & cối xay 70g Đắk Lắk – Gia Lai',
-    descriptionEn: '6 highland ground, whole & built-in grinder pepper lines',
-    visible: true,
-  },
-  {
-    id: 'cat-gift-vouchers',
-    slug: 'gift-vouchers',
-    nameVi: 'Gift Voucher & Quà Tặng ROAR',
-    nameEn: 'Gift Vouchers & Reserve Gifting',
-    type: 'product',
-    descriptionVi: 'Phiếu quà tặng 50k–1tr & bộ quà tặng cao cấp',
-    descriptionEn: '50k–1M VND gift vouchers & luxury Reserve gift sets',
-    visible: true,
-  },
-  {
-    id: 'cat-journal-processing',
-    slug: 'coffee-processing',
-    nameVi: 'Sơ chế & Chế biến',
-    nameEn: 'Coffee processing',
-    type: 'journal',
-    descriptionVi: 'Quy trình phơi giàn Natural, Honey & chế biến ướt CBU sạch vị',
-    descriptionEn: 'Natural, Honey, and CBU Washed fermentation & drying protocols',
-    visible: true,
-  },
-  {
-    id: 'cat-journal-varieties',
-    slug: 'coffee-varieties',
-    nameVi: 'Giống & Phân loại hạt',
-    nameEn: 'Coffee varieties',
-    type: 'journal',
-    descriptionVi: 'Hình thái Culi Peaberry, Robusta TR4/TR9, Arabica và tiêu chuẩn sàng S14–S18',
-    descriptionEn: 'Culi Peaberry morphology, Robusta TR4/TR9, Arabica, and S14–S18 grading',
-    visible: true,
-  },
-  {
-    id: 'cat-journal-brewing',
-    slug: 'brewing-techniques',
-    nameVi: 'Kỹ thuật Pha chế',
-    nameEn: 'Brewing techniques',
-    type: 'journal',
-    descriptionVi: 'Nghệ thuật pha Phin truyền thống, Ristretto/Espresso và kỹ thuật ủ Bloom',
-    descriptionEn: 'Vietnamese Phin craft, Ristretto/Espresso dialing, and Pour Over bloom control',
-    visible: true,
-  },
-  {
-    id: 'cat-journal-knowledge',
-    slug: 'coffee-knowledge',
-    nameVi: 'Kiến thức Cà phê',
-    nameEn: 'Coffee knowledge',
-    type: 'journal',
-    descriptionVi: 'Phản ứng Maillard, nhận biết cà phê rang mộc, 7 cá tính & giải pháp HORECA',
-    descriptionEn: 'Maillard roast chemistry, 100% pure coffee verification, 7 personalities & HORECA',
-    visible: true,
-  },
-  {
-    id: 'cat-journal-origins',
-    slug: 'coffee-origins',
-    nameVi: 'Vùng Nguyên liệu',
-    nameEn: 'Coffee origins',
-    type: 'journal',
-    descriptionVi: 'Đất đỏ bazan Đắk Lắk – Đắk Nông, Cầu Đất 1.500m, Sơn La, Điện Biên & Măng Đen',
-    descriptionEn: 'Central Highlands basalt terroirs, Cầu Đất 1,500m, Sơn La, Điện Biên & Măng Đen',
-    visible: true,
-  },
-];
-
-const QUICK_PAGES = [
-  { labelVi: 'Trang chủ', labelEn: 'Home', path: '/' },
-  { labelVi: 'Cửa hàng', labelEn: 'Shop', path: '/shop' },
-  { labelVi: 'Cà phê Rang xay', labelEn: 'Roasted Coffee', path: '/coffee/roasted' },
-  { labelVi: 'Hạt rang (kg)', labelEn: 'Roasted Beans', path: '/coffee/roasted-beans' },
-  { labelVi: 'Cà phê Nhân xanh', labelEn: 'Green Coffee', path: '/coffee/green-coffee' },
-  { labelVi: 'Ma trận Nhân xanh B2B (27 SKU)', labelEn: 'B2B Green Matrix', path: '/coffee/green-beans' },
-  { labelVi: 'Hòa tan', labelEn: 'Instant Coffee', path: '/coffee/instant' },
-  { labelVi: 'Tiêu Tây Nguyên', labelEn: 'Highland Pepper', path: '/coffee/pepper' },
-  { labelVi: 'Gift Voucher', labelEn: 'Gift Voucher', path: '/coffee/gift-vouchers' },
-  { labelVi: '7 Cá tính', labelEn: '7 Personalities', path: '/personalities' },
-  { labelVi: 'Vùng nguyên liệu', labelEn: 'Origins', path: '/origins' },
-  { labelVi: 'Cẩm nang Pha chế (15 chuyên đề)', labelEn: 'Brewing Handbook', path: '/brewing-handbook' },
-  { labelVi: 'Tạp chí Cà phê (Tất cả)', labelEn: 'Journal (All)', path: '/journal' },
-  { labelVi: 'Tạp chí: Sơ chế & Chế biến', labelEn: 'Journal: Processing', path: '/journal?category=Coffee%20processing' },
-  { labelVi: 'Tạp chí: Giống & Phân loại hạt', labelEn: 'Journal: Varieties', path: '/journal?category=Coffee%20varieties' },
-  { labelVi: 'Tạp chí: Kỹ thuật Pha chế', labelEn: 'Journal: Brewing', path: '/journal?category=Brewing%20techniques' },
-  { labelVi: 'Tạp chí: Kiến thức Cà phê', labelEn: 'Journal: Knowledge', path: '/journal?category=Coffee%20knowledge' },
-  { labelVi: 'Tạp chí: Vùng Nguyên liệu', labelEn: 'Journal: Origins', path: '/journal?category=Coffee%20origins' },
-  { labelVi: 'Ưu đãi', labelEn: 'Promotions', path: '/promotions' },
-  { labelVi: 'Về ROAR', labelEn: 'About', path: '/about' },
-  { labelVi: 'Hợp tác B2B', labelEn: 'B2B Partner', path: '/partners' },
-  { labelVi: 'Tài khoản & Ví ROAR', labelEn: 'Account & Wallet', path: '/account' },
-  { labelVi: 'Liên hệ', labelEn: 'Contact', path: '/contact' },
-];
+export type { CmsCategoryItem, CmsMenuItem, CmsMenuLocation, CmsSubMenuItem };
+export { DEFAULT_CMS_CATEGORIES, DEFAULT_CMS_MENUS };
 
 interface AdminMenuCategoryManagerProps {
   settings: Record<string, string>;
@@ -200,43 +45,94 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
   const { apiFetch, showToast, refreshBootstrap } = useStore();
 
   const [subTab, setSubTab] = useState<'menus' | 'categories'>('menus');
-  const [menuLocation, setMenuLocation] = useState<'header' | 'footer_explore' | 'footer_support'>('header');
-  const [menus, setMenus] = useState<CmsMenuItem[]>(DEFAULT_CMS_MENUS);
-  const [categories, setCategories] = useState<CmsCategoryItem[]>(DEFAULT_CMS_CATEGORIES);
+  const [menuLocation, setMenuLocation] = useState<CmsMenuLocation>('header');
+  const [menus, setMenus] = useState<CmsMenuItem[]>(() => parseCmsMenus(settings.cms_menus_json));
+  const [categories, setCategories] = useState<CmsCategoryItem[]>(() =>
+    parseCmsCategories(settings.cms_categories_json)
+  );
   const [saving, setSaving] = useState(false);
 
-  // New menu item form
+  // Expanded parent menus in level-2 editor
+  const [expandedParents, setExpandedParents] = useState<Record<string, boolean>>({
+    'm-coffee': true,
+    'm-discover': false,
+    'm-partners': false,
+  });
+
+  // Left-panel Add Menu Item form (supports both Level-1 and Level-2!)
+  const [newMenuParentId, setNewMenuParentId] = useState<string>(''); // '' = Level 1, parentId = Level 2
   const [newMenuVi, setNewMenuVi] = useState('');
   const [newMenuEn, setNewMenuEn] = useState('');
   const [newMenuPath, setNewMenuPath] = useState('/shop');
+  const [newMenuGroupVi, setNewMenuGroupVi] = useState('');
+  const [newMenuGroupEn, setNewMenuGroupEn] = useState('');
+  const [newMenuHighlight, setNewMenuHighlight] = useState(false);
 
-  // New category form
+  // Inline quick-add sub-menu per parent
+  const [inlineSubParentId, setInlineSubParentId] = useState<string | null>(null);
+  const [inlineSubVi, setInlineSubVi] = useState('');
+  const [inlineSubEn, setInlineSubEn] = useState('');
+  const [inlineSubPath, setInlineSubPath] = useState('/shop');
+  const [inlineSubGroupVi, setInlineSubGroupVi] = useState('');
+  const [inlineSubGroupEn, setInlineSubGroupEn] = useState('');
+  const [inlineSubHighlight, setInlineSubHighlight] = useState(false);
+
+  // New category form (supports Level-1 & Level-2 parentId!)
   const [newCatVi, setNewCatVi] = useState('');
   const [newCatEn, setNewCatEn] = useState('');
   const [newCatSlug, setNewCatSlug] = useState('');
   const [newCatType, setNewCatType] = useState<'product' | 'journal'>('product');
+  const [newCatParentId, setNewCatParentId] = useState<string>('');
   const [newCatDescVi, setNewCatDescVi] = useState('');
 
   useEffect(() => {
-    try {
-      if (settings.cms_menus_json) {
-        const parsed = JSON.parse(settings.cms_menus_json);
-        if (Array.isArray(parsed) && parsed.length > 0) setMenus(parsed);
-      }
-    } catch {
-      // keep default
-    }
-    try {
-      if (settings.cms_categories_json) {
-        const parsed = JSON.parse(settings.cms_categories_json);
-        if (Array.isArray(parsed) && parsed.length > 0) setCategories(parsed);
-      }
-    } catch {
-      // keep default
-    }
+    setMenus(parseCmsMenus(settings.cms_menus_json));
+    setCategories(parseCmsCategories(settings.cms_categories_json));
   }, [settings.cms_menus_json, settings.cms_categories_json]);
 
-  const filteredMenus = menus.filter((m) => m.location === menuLocation);
+  // Reset selected parent when switching menu location away from header
+  useEffect(() => {
+    if (menuLocation !== 'header') {
+      setNewMenuParentId('');
+    }
+  }, [menuLocation]);
+
+  const filteredMenus = useMemo(
+    () => menus.filter((m) => m.location === menuLocation),
+    [menus, menuLocation]
+  );
+
+  const headerParentOptions = useMemo(
+    () => menus.filter((m) => m.location === 'header'),
+    [menus]
+  );
+
+  const existingGroupsForSelectedParent = useMemo(() => {
+    const targetId = newMenuParentId || inlineSubParentId;
+    if (!targetId) return [];
+    const parent = menus.find((m) => m.id === targetId);
+    if (!parent?.children?.length) return [];
+    const seen = new Map<string, string>();
+    for (const c of parent.children) {
+      const gVi = (c.groupVi || '').trim();
+      if (gVi && !seen.has(gVi)) {
+        seen.set(gVi, (c.groupEn || gVi).trim());
+      }
+    }
+    return Array.from(seen.entries()).map(([vi, en]) => ({ vi, en }));
+  }, [menus, newMenuParentId, inlineSubParentId]);
+
+  const totalLevel2Count = useMemo(
+    () =>
+      menus
+        .filter((m) => m.location === 'header')
+        .reduce((acc, m) => acc + (m.children?.length || 0), 0),
+    [menus]
+  );
+
+  const toggleParentExpand = (id: string) => {
+    setExpandedParents((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const moveMenuItem = (id: string, dir: -1 | 1) => {
     const locItems = menus.filter((m) => m.location === menuLocation);
@@ -249,21 +145,117 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
     setMenus([...otherItems, ...copy]);
   };
 
+  const moveSubMenuItem = (parentId: string, subId: string, dir: -1 | 1) => {
+    setMenus((prev) =>
+      prev.map((m) => {
+        if (m.id !== parentId) return m;
+        const list = [...(m.children || [])];
+        const idx = list.findIndex((c) => c.id === subId);
+        const targetIdx = idx + dir;
+        if (idx < 0 || targetIdx < 0 || targetIdx >= list.length) return m;
+        [list[idx], list[targetIdx]] = [list[targetIdx], list[idx]];
+        return { ...m, children: list };
+      })
+    );
+  };
+
+  const updateSubMenuItem = (
+    parentId: string,
+    subId: string,
+    patch: Partial<CmsSubMenuItem>
+  ) => {
+    setMenus((prev) =>
+      prev.map((m) => {
+        if (m.id !== parentId) return m;
+        return {
+          ...m,
+          children: (m.children || []).map((c) => (c.id === subId ? { ...c, ...patch } : c)),
+        };
+      })
+    );
+  };
+
+  const deleteSubMenuItem = (parentId: string, subId: string) => {
+    setMenus((prev) =>
+      prev.map((m) => {
+        if (m.id !== parentId) return m;
+        return {
+          ...m,
+          children: (m.children || []).filter((c) => c.id !== subId),
+        };
+      })
+    );
+  };
+
   const addMenuItem = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMenuVi.trim() || !newMenuPath.trim()) return;
-    const item: CmsMenuItem = {
-      id: `m-${Date.now()}`,
-      location: menuLocation,
-      labelVi: newMenuVi.trim(),
-      labelEn: newMenuEn.trim() || newMenuVi.trim(),
-      path: newMenuPath.trim(),
-      visible: true,
-    };
-    setMenus((prev) => [...prev, item]);
+
+    if (menuLocation === 'header' && newMenuParentId) {
+      const subItem: CmsSubMenuItem = {
+        id: `sub-${Date.now()}`,
+        labelVi: newMenuVi.trim(),
+        labelEn: newMenuEn.trim() || newMenuVi.trim(),
+        path: newMenuPath.trim(),
+        groupVi: newMenuGroupVi.trim(),
+        groupEn: newMenuGroupEn.trim() || newMenuGroupVi.trim(),
+        highlight: newMenuHighlight,
+        visible: true,
+      };
+      setMenus((prev) =>
+        prev.map((m) =>
+          m.id === newMenuParentId
+            ? { ...m, children: [...(m.children || []), subItem] }
+            : m
+        )
+      );
+      setExpandedParents((prev) => ({ ...prev, [newMenuParentId]: true }));
+      showToast(t('Đã thêm mục menu cấp 2 (bấm Lưu thay đổi để áp dụng)', 'Added level-2 submenu item (click Save to apply)'));
+    } else {
+      const item: CmsMenuItem = {
+        id: `m-${Date.now()}`,
+        location: menuLocation,
+        labelVi: newMenuVi.trim(),
+        labelEn: newMenuEn.trim() || newMenuVi.trim(),
+        path: newMenuPath.trim(),
+        visible: true,
+        children: [],
+      };
+      setMenus((prev) => [...prev, item]);
+    }
     setNewMenuVi('');
     setNewMenuEn('');
     setNewMenuPath('/shop');
+    setNewMenuGroupVi('');
+    setNewMenuGroupEn('');
+    setNewMenuHighlight(false);
+  };
+
+  const handleInlineAddSubMenu = (e: React.FormEvent, parentId: string) => {
+    e.preventDefault();
+    if (!inlineSubVi.trim() || !inlineSubPath.trim()) return;
+    const subItem: CmsSubMenuItem = {
+      id: `sub-${Date.now()}`,
+      labelVi: inlineSubVi.trim(),
+      labelEn: inlineSubEn.trim() || inlineSubVi.trim(),
+      path: inlineSubPath.trim(),
+      groupVi: inlineSubGroupVi.trim(),
+      groupEn: inlineSubGroupEn.trim() || inlineSubGroupVi.trim(),
+      highlight: inlineSubHighlight,
+      visible: true,
+    };
+    setMenus((prev) =>
+      prev.map((m) =>
+        m.id === parentId ? { ...m, children: [...(m.children || []), subItem] } : m
+      )
+    );
+    setInlineSubVi('');
+    setInlineSubEn('');
+    setInlineSubPath('/shop');
+    setInlineSubGroupVi('');
+    setInlineSubGroupEn('');
+    setInlineSubHighlight(false);
+    setInlineSubParentId(null);
   };
 
   const addCategoryItem = (e: React.FormEvent) => {
@@ -283,6 +275,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
       nameVi: newCatVi.trim(),
       nameEn: newCatEn.trim() || newCatVi.trim(),
       type: newCatType,
+      parentId: newCatParentId || undefined,
       descriptionVi: newCatDescVi.trim(),
       descriptionEn: newCatDescVi.trim(),
       visible: true,
@@ -291,6 +284,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
     setNewCatVi('');
     setNewCatEn('');
     setNewCatSlug('');
+    setNewCatParentId('');
     setNewCatDescVi('');
   };
 
@@ -302,6 +296,25 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
     [copy[idx], copy[targetIdx]] = [copy[targetIdx], copy[idx]];
     setCategories(copy);
   };
+
+  const parentCategoriesForType = useMemo(
+    () => categories.filter((c) => c.type === newCatType && !c.parentId),
+    [categories, newCatType]
+  );
+
+  // Order categories so Level-2 children appear neatly right beneath their Level-1 parent
+  const orderedCategories = useMemo(() => {
+    const topLevel = categories.filter((c) => !c.parentId || !categories.some((p) => p.id === c.parentId));
+    const result: Array<{ cat: CmsCategoryItem; isChild: boolean; parentName?: string }> = [];
+    for (const parent of topLevel) {
+      result.push({ cat: parent, isChild: false });
+      const children = categories.filter((c) => c.parentId === parent.id);
+      for (const ch of children) {
+        result.push({ cat: ch, isChild: true, parentName: parent.nameVi });
+      }
+    }
+    return result;
+  }, [categories]);
 
   const saveAll = async () => {
     setSaving(true);
@@ -320,8 +333,8 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
         await refreshBootstrap();
         showToast(
           t(
-            'Đã lưu cấu trúc Menu & Danh mục toàn website!',
-            'Saved website Menus & Categories structure!'
+            'Đã lưu cấu trúc Menu cấp 1, Menu cấp 2 & Danh mục toàn website!',
+            'Saved Level-1 & Level-2 Menus & Categories structure!'
           )
         );
       } else {
@@ -339,12 +352,12 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
       <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-[#16221C] p-5 rounded-xl border border-[#202020]/10 dark:border-white/10">
         <div>
           <h2 className="text-xl font-bold text-[#202020] dark:text-[#F1EFEA]">
-            {t('Quản lý Menu & Danh mục (Chuẩn WordPress)', 'Menus & Categories Manager')}
+            {t('Quản lý Menu Cấp 1, Menu Cấp 2 & Danh mục', 'Level 1 & Level 2 Menus & Categories Manager')}
           </h2>
           <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-1">
             {t(
-              'Sắp xếp thanh điều hướng Đầu trang, Chân trang và quản lý toàn bộ Danh mục sản phẩm / bài viết trên website.',
-              'Configure Header & Footer navigation menus and manage all Product & Journal categories.'
+              'Chỉnh sửa trực tiếp thanh điều hướng Đầu trang, Mega Menu cấp 2, Thanh danh mục nhanh, Chân trang và hệ thống Danh mục sản phẩm / Tạp chí.',
+              'Configure Header primary menus, Level-2 Mega Menu sub-items, Quick-Access bar, Footer menus, and nested Categories.'
             )}
           </p>
         </div>
@@ -354,7 +367,12 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
             onClick={() => {
               setMenus(DEFAULT_CMS_MENUS);
               setCategories(DEFAULT_CMS_CATEGORIES);
-              showToast(t('Đã khôi phục cấu trúc mặc định (bấm Lưu để áp dụng)', 'Reset to defaults (click Save to apply)'));
+              showToast(
+                t(
+                  'Đã khôi phục cấu trúc mặc định (bấm Lưu thay đổi để áp dụng)',
+                  'Reset to defaults (click Save Changes to apply)'
+                )
+              );
             }}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 text-xs font-semibold hover:bg-[#202020]/5 dark:hover:bg-white/5 cursor-pointer"
           >
@@ -374,7 +392,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
       </div>
 
       {/* Sub-tabs */}
-      <div className="flex gap-2 border-b border-[#202020]/10 dark:border-white/10 pb-2">
+      <div className="flex flex-wrap gap-2 border-b border-[#202020]/10 dark:border-white/10 pb-2">
         <button
           type="button"
           onClick={() => setSubTab('menus')}
@@ -385,7 +403,10 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
           }`}
         >
           <MenuIcon className="w-4 h-4" />
-          <span>{t('Cấu trúc Menu', 'Navigation Menus')}</span>
+          <span>
+            {t('Cấu trúc Menu (Cấp 1 & Cấp 2)', 'Navigation Menus (L1 & L2)')} ({totalLevel2Count}{' '}
+            {t('mục cấp 2', 'L2 items')})
+          </span>
         </button>
         <button
           type="button"
@@ -397,27 +418,38 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
           }`}
         >
           <FolderTree className="w-4 h-4" />
-          <span>{t('Danh mục Website', 'Site Categories')} ({categories.length})</span>
+          <span>
+            {t('Danh mục Website (Cấp 1 & 2)', 'Site Categories (L1 & L2)')} ({categories.length})
+          </span>
         </button>
       </div>
 
-      {/* TAB 1: MENUS */}
+      {/* TAB 1: MENUS (LEVEL 1 + LEVEL 2) */}
       {subTab === 'menus' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left: Add menu item panel (WordPress-style) */}
+          {/* Left: Location selector + Add Level 1 / Level 2 form */}
           <div className="lg:col-span-4 space-y-4">
             <div className="bg-white dark:bg-[#16221C] p-5 rounded-xl border border-[#202020]/10 dark:border-white/10 space-y-3">
               <h3 className="text-sm font-bold">{t('Chọn vị trí Menu', 'Select Menu Location')}</h3>
               <div className="flex flex-col gap-1.5">
                 {[
-                  { id: 'header', vi: 'Menu Đầu Trang (Header)', en: 'Header Primary Menu' },
+                  {
+                    id: 'header',
+                    vi: 'Menu Đầu Trang (Cấp 1 & Mega Menu Cấp 2)',
+                    en: 'Header Primary (L1 & L2 Mega Menu)',
+                  },
+                  {
+                    id: 'header_quickbar',
+                    vi: 'Thanh Danh Mục Nhanh (Ngay dưới Header)',
+                    en: 'Quick-Access Category Bar (Sub-Header)',
+                  },
                   { id: 'footer_explore', vi: 'Chân trang — Khám phá', en: 'Footer — Explore' },
                   { id: 'footer_support', vi: 'Chân trang — Hỗ trợ', en: 'Footer — Support' },
                 ].map((loc) => (
                   <button
                     key={loc.id}
                     type="button"
-                    onClick={() => setMenuLocation(loc.id as any)}
+                    onClick={() => setMenuLocation(loc.id as CmsMenuLocation)}
                     className={`text-left px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                       menuLocation === loc.id
                         ? 'bg-[#00552B]/10 dark:bg-[#C6A667]/20 text-[#00552B] dark:text-[#C6A667] border border-[#00552B]/30 dark:border-[#C6A667]/40'
@@ -435,13 +467,34 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
               className="bg-white dark:bg-[#16221C] p-5 rounded-xl border border-[#202020]/10 dark:border-white/10 space-y-3"
             >
               <h3 className="text-sm font-bold">{t('Thêm mục vào Menu', 'Add Menu Item')}</h3>
+
+              {menuLocation === 'header' && (
+                <div>
+                  <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                    {t('Cấp độ Menu (Cấp 1 hoặc Menu con Cấp 2)', 'Menu Level (Level 1 or Level 2 Submenu)')}
+                  </label>
+                  <select
+                    value={newMenuParentId}
+                    onChange={(e) => setNewMenuParentId(e.target.value)}
+                    className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs font-medium"
+                  >
+                    <option value="">{t('Menu Cấp 1 (Hiển thị trực tiếp trên thanh chính)', 'Level 1 (Top Header Item)')}</option>
+                    {headerParentOptions.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        ↳ {t('Menu Cấp 2 thuộc:', 'Level 2 under:')} {p.labelVi}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div>
                 <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
                   {t('Chọn nhanh trang có sẵn', 'Quick-pick existing page')}
                 </label>
                 <select
                   onChange={(e) => {
-                    const p = QUICK_PAGES.find((x) => x.path === e.target.value);
+                    const p = QUICK_CMS_PAGES.find((x) => x.path === e.target.value);
                     if (p) {
                       setNewMenuVi(p.labelVi);
                       setNewMenuEn(p.labelEn);
@@ -452,13 +505,14 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                   className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
                 >
                   <option value="">{t('-- Chọn trang --', '-- Select page --')}</option>
-                  {QUICK_PAGES.map((p) => (
+                  {QUICK_CMS_PAGES.map((p) => (
                     <option key={p.path} value={p.path}>
                       {p.labelVi} ({p.path})
                     </option>
                   ))}
                 </select>
               </div>
+
               <div>
                 <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
                   {t('Tên hiển thị (Tiếng Việt)', 'Label (Vietnamese)')}
@@ -466,11 +520,12 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                 <input
                   value={newMenuVi}
                   onChange={(e) => setNewMenuVi(e.target.value)}
-                  placeholder="VD: Cà phê Đặc sản"
+                  placeholder="VD: Cà phê Cold Brew"
                   className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
                   required
                 />
               </div>
+
               <div>
                 <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
                   {t('Tên hiển thị (English)', 'Label (English)')}
@@ -478,10 +533,11 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                 <input
                   value={newMenuEn}
                   onChange={(e) => setNewMenuEn(e.target.value)}
-                  placeholder="e.g. Specialty Coffee"
+                  placeholder="e.g. Cold Brew Coffee"
                   className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
                 />
               </div>
+
               <div>
                 <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
                   {t('Đường dẫn (URL / Route)', 'URL / Route')}
@@ -494,117 +550,435 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                   required
                 />
               </div>
+
+              {menuLocation === 'header' && newMenuParentId && (
+                <div className="p-3 rounded-lg bg-[#00552B]/5 dark:bg-[#C6A667]/10 border border-[#00552B]/15 dark:border-[#C6A667]/25 space-y-2.5">
+                  <p className="text-[11px] font-bold text-[#00552B] dark:text-[#C6A667]">
+                    {t('Nhóm cột Mega Menu (Tùy chọn)', 'Mega Menu Column Group (Optional)')}
+                  </p>
+                  {existingGroupsForSelectedParent.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {existingGroupsForSelectedParent.map((g) => (
+                        <button
+                          key={g.vi}
+                          type="button"
+                          onClick={() => {
+                            setNewMenuGroupVi(g.vi);
+                            setNewMenuGroupEn(g.en);
+                          }}
+                          className="px-2 py-0.5 rounded bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 text-[10px] hover:border-[#00552B] cursor-pointer"
+                        >
+                          {g.vi}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      value={newMenuGroupVi}
+                      onChange={(e) => setNewMenuGroupVi(e.target.value)}
+                      placeholder={t('Tên nhóm cột VI', 'Group VI')}
+                      className="px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512] text-xs"
+                    />
+                    <input
+                      value={newMenuGroupEn}
+                      onChange={(e) => setNewMenuGroupEn(e.target.value)}
+                      placeholder={t('Tên nhóm cột EN', 'Group EN')}
+                      className="px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512] text-xs"
+                    />
+                  </div>
+                  <label className="flex items-center gap-2 text-xs cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={newMenuHighlight}
+                      onChange={(e) => setNewMenuHighlight(e.target.checked)}
+                      className="rounded accent-[#00552B]"
+                    />
+                    <span>{t('Làm nổi bật màu thương hiệu', 'Highlight with brand accent')}</span>
+                  </label>
+                </div>
+              )}
+
               <button
                 type="submit"
                 className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#00552B] text-white text-xs font-semibold hover:bg-[#004422] cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>{t('Thêm vào Menu', 'Add to Menu')}</span>
+                <span>
+                  {menuLocation === 'header' && newMenuParentId
+                    ? t('Thêm mục Menu Cấp 2', 'Add Level-2 Submenu Item')
+                    : t('Thêm vào Menu', 'Add to Menu')}
+                </span>
               </button>
             </form>
           </div>
 
-          {/* Right: Menu structure list */}
+          {/* Right: Menu structure list with expandable Level-2 children */}
           <div className="lg:col-span-8 bg-white dark:bg-[#16221C] p-5 rounded-xl border border-[#202020]/10 dark:border-white/10 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold">
                 {t('Danh sách mục trong Menu', 'Menu Structure')} ({filteredMenus.length})
               </h3>
               <span className="text-[11px] text-[#202020]/55 dark:text-[#F1EFEA]/55">
-                {t('Dùng nút lên/xuống để sắp xếp thứ tự', 'Use arrows to reorder')}
+                {menuLocation === 'header'
+                  ? t('Bấm "Menu cấp 2" trên từng mục để mở rộng & chỉnh sửa danh mục con', 'Expand any header item to manage Level-2 dropdown links')
+                  : t('Dùng nút lên/xuống để sắp xếp thứ tự', 'Use arrows to reorder')}
               </span>
             </div>
-            <div className="space-y-2">
-              {filteredMenus.map((item, idx) => (
-                <div
-                  key={item.id}
-                  className={`p-3 rounded-lg border flex flex-wrap items-center gap-3 ${
-                    item.visible
-                      ? 'border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512]'
-                      : 'border-dashed border-[#202020]/15 dark:border-white/10 opacity-55'
-                  }`}
-                >
-                  <div className="flex flex-col gap-0.5">
-                    <button
-                      type="button"
-                      disabled={idx === 0}
-                      onClick={() => moveMenuItem(item.id, -1)}
-                      className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
-                      title={t('Lên trên', 'Move up')}
-                    >
-                      <ArrowUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={idx === filteredMenus.length - 1}
-                      onClick={() => moveMenuItem(item.id, 1)}
-                      className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
-                      title={t('Xuống dưới', 'Move down')}
-                    >
-                      <ArrowDown className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
 
-                  <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <input
-                      value={item.labelVi}
-                      onChange={(e) =>
-                        setMenus((prev) =>
-                          prev.map((m) => (m.id === item.id ? { ...m, labelVi: e.target.value } : m))
-                        )
-                      }
-                      className="px-2.5 py-1.5 rounded border border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] text-xs font-semibold"
-                    />
-                    <input
-                      value={item.labelEn}
-                      onChange={(e) =>
-                        setMenus((prev) =>
-                          prev.map((m) => (m.id === item.id ? { ...m, labelEn: e.target.value } : m))
-                        )
-                      }
-                      className="px-2.5 py-1.5 rounded border border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] text-xs"
-                    />
-                    <input
-                      value={item.path}
-                      onChange={(e) =>
-                        setMenus((prev) =>
-                          prev.map((m) => (m.id === item.id ? { ...m, path: e.target.value } : m))
-                        )
-                      }
-                      className="px-2.5 py-1.5 rounded border border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] text-xs font-mono"
-                    />
-                  </div>
+            <div className="space-y-3">
+              {filteredMenus.map((item, idx) => {
+                const subItems = item.children || [];
+                const isExpanded = Boolean(expandedParents[item.id]);
+                const supportsLevel2 = menuLocation === 'header';
 
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setMenus((prev) =>
-                          prev.map((m) => (m.id === item.id ? { ...m, visible: !m.visible } : m))
-                        )
-                      }
-                      className="p-1.5 rounded-lg hover:bg-[#202020]/10 dark:hover:bg-white/10 cursor-pointer"
-                      title={item.visible ? t('Đang hiện (bấm để ẩn)', 'Visible') : t('Đang ẩn (bấm để hiện)', 'Hidden')}
-                    >
-                      {item.visible ? <Eye className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" /> : <EyeOff className="w-4 h-4" />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMenus((prev) => prev.filter((m) => m.id !== item.id))}
-                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-500/10 cursor-pointer"
-                      title={t('Xóa mục', 'Delete')}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-xl border transition-colors ${
+                      item.visible
+                        ? 'border-[#202020]/12 dark:border-white/12 bg-[#F8F5EF] dark:bg-[#0E1512]'
+                        : 'border-dashed border-[#202020]/20 dark:border-white/15 opacity-60'
+                    }`}
+                  >
+                    {/* Level 1 Row */}
+                    <div className="p-3 flex flex-wrap items-center gap-2.5">
+                      <div className="flex flex-col gap-0.5">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => moveMenuItem(item.id, -1)}
+                          className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
+                          title={t('Lên trên', 'Move up')}
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === filteredMenus.length - 1}
+                          onClick={() => moveMenuItem(item.id, 1)}
+                          className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
+                          title={t('Xuống dưới', 'Move down')}
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="flex-1 min-w-[240px] grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input
+                          value={item.labelVi}
+                          onChange={(e) =>
+                            setMenus((prev) =>
+                              prev.map((m) => (m.id === item.id ? { ...m, labelVi: e.target.value } : m))
+                            )
+                          }
+                          placeholder="Tên VI"
+                          className="px-2.5 py-1.5 rounded border border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] text-xs font-bold"
+                        />
+                        <input
+                          value={item.labelEn}
+                          onChange={(e) =>
+                            setMenus((prev) =>
+                              prev.map((m) => (m.id === item.id ? { ...m, labelEn: e.target.value } : m))
+                            )
+                          }
+                          placeholder="Label EN"
+                          className="px-2.5 py-1.5 rounded border border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] text-xs"
+                        />
+                        <input
+                          value={item.path}
+                          onChange={(e) =>
+                            setMenus((prev) =>
+                              prev.map((m) => (m.id === item.id ? { ...m, path: e.target.value } : m))
+                            )
+                          }
+                          placeholder="/path"
+                          className="px-2.5 py-1.5 rounded border border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] text-xs font-mono"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        {supportsLevel2 && (
+                          <button
+                            type="button"
+                            onClick={() => toggleParentExpand(item.id)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                              isExpanded
+                                ? 'bg-[#00552B] text-white'
+                                : 'bg-white dark:bg-[#16221C] border border-[#00552B]/25 dark:border-[#C6A667]/30 text-[#00552B] dark:text-[#C6A667] hover:bg-[#00552B]/5'
+                            }`}
+                          >
+                            {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                            <span>
+                              {t('Cấp 2', 'L2')} ({subItems.length})
+                            </span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMenus((prev) =>
+                              prev.map((m) => (m.id === item.id ? { ...m, visible: !m.visible } : m))
+                            )
+                          }
+                          className="p-1.5 rounded-lg hover:bg-[#202020]/10 dark:hover:bg-white/10 cursor-pointer"
+                          title={item.visible ? t('Đang hiện (bấm để ẩn)', 'Visible') : t('Đang ẩn (bấm để hiện)', 'Hidden')}
+                        >
+                          {item.visible ? (
+                            <Eye className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" />
+                          ) : (
+                            <EyeOff className="w-4 h-4" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setMenus((prev) => prev.filter((m) => m.id !== item.id))}
+                          className="p-1.5 rounded-lg text-red-500 hover:bg-red-500/10 cursor-pointer"
+                          title={t('Xóa mục', 'Delete')}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Level 2 Nested Children Panel */}
+                    {supportsLevel2 && isExpanded && (
+                      <div className="px-3 pb-3 pt-1 border-t border-[#202020]/10 dark:border-white/10 bg-white/70 dark:bg-[#121D18]/70 rounded-b-xl">
+                        <div className="pl-3 sm:pl-5 border-l-2 border-[#00552B]/40 dark:border-[#C6A667]/45 space-y-2 pt-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] flex items-center gap-1.5">
+                              <CornerDownRight className="w-3.5 h-3.5" />
+                              {t(`Danh mục Menu Cấp 2 của "${item.labelVi}"`, `Level-2 Submenu of "${item.labelEn}"`)} ({subItems.length})
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setInlineSubParentId(inlineSubParentId === item.id ? null : item.id);
+                                setInlineSubVi('');
+                                setInlineSubEn('');
+                                setInlineSubPath('/shop');
+                                setInlineSubGroupVi(subItems[subItems.length - 1]?.groupVi || '');
+                                setInlineSubGroupEn(subItems[subItems.length - 1]?.groupEn || '');
+                                setInlineSubHighlight(false);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#00552B] text-white text-[11px] font-semibold hover:bg-[#004422] cursor-pointer"
+                            >
+                              <Plus className="w-3 h-3" />
+                              <span>{t('Thêm mục cấp 2', 'Add L2 Item')}</span>
+                            </button>
+                          </div>
+
+                          {/* Inline Quick Add Form for Level 2 */}
+                          {inlineSubParentId === item.id && (
+                            <form
+                              onSubmit={(e) => handleInlineAddSubMenu(e, item.id)}
+                              className="p-3 rounded-lg bg-[#00552B]/5 dark:bg-[#C6A667]/10 border border-[#00552B]/25 dark:border-[#C6A667]/30 space-y-2"
+                            >
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <input
+                                  value={inlineSubVi}
+                                  onChange={(e) => setInlineSubVi(e.target.value)}
+                                  placeholder={t('Tên mục cấp 2 (VI) *', 'Submenu Label (VI) *')}
+                                  className="px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512] text-xs"
+                                  required
+                                />
+                                <input
+                                  value={inlineSubEn}
+                                  onChange={(e) => setInlineSubEn(e.target.value)}
+                                  placeholder={t('Tên tiếng Anh (EN)', 'Label (EN)')}
+                                  className="px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512] text-xs"
+                                />
+                                <input
+                                  value={inlineSubPath}
+                                  onChange={(e) => setInlineSubPath(e.target.value)}
+                                  placeholder="/coffee/roasted"
+                                  className="px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512] text-xs font-mono"
+                                  required
+                                />
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
+                                <input
+                                  value={inlineSubGroupVi}
+                                  onChange={(e) => setInlineSubGroupVi(e.target.value)}
+                                  placeholder={t('Nhóm cột Mega Menu (VI)', 'Column Group (VI)')}
+                                  className="px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512] text-xs"
+                                />
+                                <input
+                                  value={inlineSubGroupEn}
+                                  onChange={(e) => setInlineSubGroupEn(e.target.value)}
+                                  placeholder={t('Nhóm cột (EN)', 'Column Group (EN)')}
+                                  className="px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512] text-xs"
+                                />
+                                <div className="flex items-center justify-between gap-2">
+                                  <label className="flex items-center gap-1.5 text-[11px] cursor-pointer">
+                                    <input
+                                      type="checkbox"
+                                      checked={inlineSubHighlight}
+                                      onChange={(e) => setInlineSubHighlight(e.target.checked)}
+                                      className="accent-[#00552B]"
+                                    />
+                                    <span>{t('Nổi bật', 'Highlight')}</span>
+                                  </label>
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => setInlineSubParentId(null)}
+                                      className="px-2.5 py-1 rounded border border-[#202020]/15 text-[11px] cursor-pointer"
+                                    >
+                                      {t('Hủy', 'Cancel')}
+                                    </button>
+                                    <button
+                                      type="submit"
+                                      className="px-3 py-1 rounded bg-[#00552B] text-white text-[11px] font-semibold cursor-pointer"
+                                    >
+                                      {t('Thêm', 'Add')}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </form>
+                          )}
+
+                          {subItems.length === 0 ? (
+                            <p className="text-xs text-[#202020]/55 dark:text-[#F1EFEA]/55 py-2 italic">
+                              {t(
+                                'Chưa có mục menu cấp 2 nào. Bấm "Thêm mục cấp 2" để tạo dropdown menu cho mục này.',
+                                'No level-2 items yet. Click "Add L2 Item" to create a dropdown menu.'
+                              )}
+                            </p>
+                          ) : (
+                            <div className="space-y-1.5">
+                              {subItems.map((sub, sIdx) => (
+                                <div
+                                  key={sub.id}
+                                  className={`p-2.5 rounded-lg border flex flex-wrap items-center gap-2 ${
+                                    sub.visible
+                                      ? 'bg-white dark:bg-[#16221C] border-[#202020]/10 dark:border-white/10'
+                                      : 'bg-white/40 dark:bg-[#16221C]/40 border-dashed border-[#202020]/20 opacity-55'
+                                  }`}
+                                >
+                                  <div className="flex flex-col gap-0.5">
+                                    <button
+                                      type="button"
+                                      disabled={sIdx === 0}
+                                      onClick={() => moveSubMenuItem(item.id, sub.id, -1)}
+                                      className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
+                                      title={t('Lên trên', 'Move up')}
+                                    >
+                                      <ArrowUp className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={sIdx === subItems.length - 1}
+                                      onClick={() => moveSubMenuItem(item.id, sub.id, 1)}
+                                      className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
+                                      title={t('Xuống dưới', 'Move down')}
+                                    >
+                                      <ArrowDown className="w-3 h-3" />
+                                    </button>
+                                  </div>
+
+                                  <div className="flex-1 min-w-[240px] space-y-1.5">
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                                      <input
+                                        value={sub.labelVi}
+                                        onChange={(e) =>
+                                          updateSubMenuItem(item.id, sub.id, { labelVi: e.target.value })
+                                        }
+                                        placeholder="Tên VI"
+                                        className="px-2 py-1 rounded border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs font-medium"
+                                      />
+                                      <input
+                                        value={sub.labelEn}
+                                        onChange={(e) =>
+                                          updateSubMenuItem(item.id, sub.id, { labelEn: e.target.value })
+                                        }
+                                        placeholder="Label EN"
+                                        className="px-2 py-1 rounded border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
+                                      />
+                                      <input
+                                        value={sub.path}
+                                        onChange={(e) =>
+                                          updateSubMenuItem(item.id, sub.id, { path: e.target.value })
+                                        }
+                                        placeholder="/path"
+                                        className="px-2 py-1 rounded border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512] text-[11px] font-mono"
+                                      />
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                      <input
+                                        value={sub.groupVi || ''}
+                                        onChange={(e) =>
+                                          updateSubMenuItem(item.id, sub.id, { groupVi: e.target.value })
+                                        }
+                                        placeholder={t('Nhóm cột Mega Menu VI (vd: Cà Phê Rang Xay)', 'Column Group VI')}
+                                        className="px-2 py-1 rounded border border-[#202020]/10 dark:border-white/10 bg-transparent text-[11px] text-[#202020]/75 dark:text-[#F1EFEA]/75"
+                                      />
+                                      <input
+                                        value={sub.groupEn || ''}
+                                        onChange={(e) =>
+                                          updateSubMenuItem(item.id, sub.id, { groupEn: e.target.value })
+                                        }
+                                        placeholder={t('Nhóm cột Mega Menu EN', 'Column Group EN')}
+                                        className="px-2 py-1 rounded border border-[#202020]/10 dark:border-white/10 bg-transparent text-[11px] text-[#202020]/75 dark:text-[#F1EFEA]/75"
+                                      />
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-0.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateSubMenuItem(item.id, sub.id, { highlight: !sub.highlight })
+                                      }
+                                      className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
+                                        sub.highlight
+                                          ? 'bg-[#C6A667]/20 text-[#9A7A3A] dark:text-[#C6A667]'
+                                          : 'text-[#202020]/40 dark:text-[#F1EFEA]/40 hover:bg-[#202020]/10'
+                                      }`}
+                                      title={t('Bật/Tắt làm nổi bật', 'Toggle brand highlight')}
+                                    >
+                                      <Sparkles className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateSubMenuItem(item.id, sub.id, { visible: !sub.visible })
+                                      }
+                                      className="p-1.5 rounded-lg hover:bg-[#202020]/10 dark:hover:bg-white/10 cursor-pointer"
+                                      title={sub.visible ? t('Đang hiện', 'Visible') : t('Đang ẩn', 'Hidden')}
+                                    >
+                                      {sub.visible ? (
+                                        <Eye className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+                                      ) : (
+                                        <EyeOff className="w-3.5 h-3.5" />
+                                      )}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => deleteSubMenuItem(item.id, sub.id)}
+                                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-500/10 cursor-pointer"
+                                      title={t('Xóa mục cấp 2', 'Delete submenu item')}
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
       )}
 
-      {/* TAB 2: CATEGORIES */}
+      {/* TAB 2: CATEGORIES (LEVEL 1 & LEVEL 2) */}
       {subTab === 'categories' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left: Add Category */}
@@ -612,18 +986,38 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
             onSubmit={addCategoryItem}
             className="lg:col-span-4 bg-white dark:bg-[#16221C] p-5 rounded-xl border border-[#202020]/10 dark:border-white/10 space-y-3 h-fit"
           >
-            <h3 className="text-sm font-bold">{t('Thêm danh mục mới', 'Add New Category')}</h3>
+            <h3 className="text-sm font-bold">{t('Thêm danh mục (Cấp 1 / Cấp 2)', 'Add Category (Level 1 / 2)')}</h3>
             <div>
               <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
                 {t('Loại danh mục', 'Category Type')}
               </label>
               <select
                 value={newCatType}
-                onChange={(e) => setNewCatType(e.target.value as 'product' | 'journal')}
+                onChange={(e) => {
+                  setNewCatType(e.target.value as 'product' | 'journal');
+                  setNewCatParentId('');
+                }}
                 className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
               >
                 <option value="product">{t('Danh mục Sản phẩm', 'Product Category')}</option>
-                <option value="journal">{t('Danh mục Nhật ký / Blog', 'Journal Category')}</option>
+                <option value="journal">{t('Danh mục Nhật ký / Tạp chí', 'Journal Category')}</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                {t('Danh mục cha (Chọn nếu là danh mục cấp 2)', 'Parent Category (Optional for Level 2)')}
+              </label>
+              <select
+                value={newCatParentId}
+                onChange={(e) => setNewCatParentId(e.target.value)}
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
+              >
+                <option value="">{t('— Không có (Danh mục cấp 1) —', '— None (Top-level Category) —')}</option>
+                {parentCategoriesForType.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    ↳ {p.nameVi}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
@@ -680,79 +1074,105 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
             </button>
           </form>
 
-          {/* Right: Categories table */}
+          {/* Right: Categories tree */}
           <div className="lg:col-span-8 bg-white dark:bg-[#16221C] p-5 rounded-xl border border-[#202020]/10 dark:border-white/10 space-y-3">
             <h3 className="text-sm font-bold">
-              {t('Tất cả danh mục', 'All Categories')} ({categories.length})
+              {t('Tất cả danh mục (Cấp 1 & Cấp 2)', 'All Categories (L1 & L2)')} ({categories.length})
             </h3>
             <div className="space-y-2">
-              {categories.map((cat, idx) => (
-                <div
-                  key={cat.id}
-                  className={`p-3.5 rounded-lg border flex flex-wrap items-center gap-3 ${
-                    cat.visible
-                      ? 'border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512]'
-                      : 'border-dashed border-[#202020]/15 dark:border-white/10 opacity-55'
-                  }`}
-                >
-                  <div className="flex flex-col gap-0.5">
-                    <button
-                      type="button"
-                      disabled={idx === 0}
-                      onClick={() => moveCategory(cat.id, -1)}
-                      className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
-                    >
-                      <ArrowUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={idx === categories.length - 1}
-                      onClick={() => moveCategory(cat.id, 1)}
-                      className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
-                    >
-                      <ArrowDown className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  <div className="flex-1 min-w-[200px]">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-xs">{cat.nameVi}</span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667]">
-                        {cat.type === 'product' ? t('Sản phẩm', 'Product') : t('Nhật ký', 'Journal')}
-                      </span>
-                      <span className="font-mono text-[10px] text-[#202020]/50 dark:text-[#F1EFEA]/50">
-                        /{cat.slug}
-                      </span>
+              {orderedCategories.map(({ cat, isChild, parentName }) => {
+                const rawIdx = categories.findIndex((c) => c.id === cat.id);
+                return (
+                  <div
+                    key={cat.id}
+                    className={`p-3.5 rounded-lg border flex flex-wrap items-center gap-3 ${
+                      isChild ? 'ml-6 sm:ml-10 border-l-4 border-l-[#00552B]/40 dark:border-l-[#C6A667]/50' : ''
+                    } ${
+                      cat.visible
+                        ? 'border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512]'
+                        : 'border-dashed border-[#202020]/15 dark:border-white/10 opacity-55'
+                    }`}
+                  >
+                    <div className="flex flex-col gap-0.5">
+                      <button
+                        type="button"
+                        disabled={rawIdx <= 0}
+                        onClick={() => moveCategory(cat.id, -1)}
+                        className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={rawIdx >= categories.length - 1}
+                        onClick={() => moveCategory(cat.id, 1)}
+                        className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
                     </div>
-                    {cat.descriptionVi && (
-                      <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-0.5">
-                        {cat.descriptionVi}
-                      </p>
-                    )}
-                  </div>
 
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCategories((prev) =>
-                          prev.map((c) => (c.id === cat.id ? { ...c, visible: !c.visible } : c))
-                        )
-                      }
-                      className="p-1.5 rounded-lg hover:bg-[#202020]/10 dark:hover:bg-white/10 cursor-pointer"
-                    >
-                      {cat.visible ? <Eye className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" /> : <EyeOff className="w-4 h-4" />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCategories((prev) => prev.filter((c) => c.id !== cat.id))}
-                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-500/10 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex-1 min-w-[200px]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isChild && (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-mono text-[#00552B] dark:text-[#C6A667]">
+                            <CornerDownRight className="w-3 h-3" />
+                            {t('Cấp 2', 'L2')}
+                          </span>
+                        )}
+                        <span className="font-bold text-xs">{cat.nameVi}</span>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667]">
+                          {cat.type === 'product' ? t('Sản phẩm', 'Product') : t('Tạp chí', 'Journal')}
+                        </span>
+                        <span className="font-mono text-[10px] text-[#202020]/50 dark:text-[#F1EFEA]/50">
+                          /{cat.slug}
+                        </span>
+                        {parentName && (
+                          <span className="text-[10px] text-[#202020]/55 dark:text-[#F1EFEA]/55">
+                            ({t('Thuộc:', 'Under:')} {parentName})
+                          </span>
+                        )}
+                      </div>
+                      {cat.descriptionVi && (
+                        <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-0.5">
+                          {cat.descriptionVi}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCategories((prev) =>
+                            prev.map((c) => (c.id === cat.id ? { ...c, visible: !c.visible } : c))
+                          )
+                        }
+                        className="p-1.5 rounded-lg hover:bg-[#202020]/10 dark:hover:bg-white/10 cursor-pointer"
+                      >
+                        {cat.visible ? (
+                          <Eye className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" />
+                        ) : (
+                          <EyeOff className="w-4 h-4" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCategories((prev) =>
+                            prev
+                              .filter((c) => c.id !== cat.id)
+                              .map((c) => (c.parentId === cat.id ? { ...c, parentId: undefined } : c))
+                          )
+                        }
+                        className="p-1.5 rounded-lg text-red-500 hover:bg-red-500/10 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

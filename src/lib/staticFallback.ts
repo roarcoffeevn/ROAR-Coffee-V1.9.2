@@ -38,9 +38,19 @@ async function fetchJsonSafe(url: string): Promise<any | null> {
 
 export async function loadStaticSnapshot(): Promise<SnapshotFile | null> {
   if (!cachedSnapshotPromise) {
-    cachedSnapshotPromise = fetch('/roar-snapshot.json')
+    cachedSnapshotPromise = fetch('/roar-snapshot.json', { cache: 'no-store' })
+      .catch(() => fetch('/roar-snapshot.json'))
       .then((res) => (res.ok ? (res.json() as Promise<SnapshotFile>) : null))
-      .catch(() => null);
+      .then((data) => {
+        if (!data) {
+          cachedSnapshotPromise = null;
+        }
+        return data;
+      })
+      .catch(() => {
+        cachedSnapshotPromise = null;
+        return null;
+      });
   }
   return cachedSnapshotPromise;
 }

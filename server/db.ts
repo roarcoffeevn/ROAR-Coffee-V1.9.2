@@ -3872,6 +3872,163 @@ function runIncrementalMigrations(): void {
     }
   }
 
+  // 11b. Seed 12 bespoke editorial journal photos into media_assets library (idempotent)
+  const editorialJournalLibraryAssets: Array<{
+    filename: string;
+    url: string;
+    title: string;
+    altText: string;
+  }> = [
+    {
+      filename: 'journal_ethiopia_heritage.jpg',
+      url: '/assets/journal/journal_ethiopia_heritage.jpg',
+      title: 'Tạp chí: Cội nguồn Ethiopia & Di sản Cà phê Rừng',
+      altText: 'Cà phê rừng bản địa Ethiopia và bình gốm Jebena truyền thống',
+    },
+    {
+      filename: 'journal_roast_degrees.jpg',
+      url: '/assets/journal/journal_roast_degrees.jpg',
+      title: 'Tạp chí: So sánh 3 cấp độ rang Light · Medium · Dark',
+      altText: 'Ba khay đồng so sánh hạt cà phê rang Light, Medium và Dark Roast',
+    },
+    {
+      filename: 'journal_degassing_bloom.jpg',
+      url: '/assets/journal/journal_degassing_bloom.jpg',
+      title: 'Tạp chí: Ủ nở Bloom & Khí CO2 Degassing sau rang',
+      altText: 'Lớp bọt CO2 vàng óng khi ủ nở Bloom cà phê mới rang trên phễu rót',
+    },
+    {
+      filename: 'journal_sua_da_culture.jpg',
+      url: '/assets/journal/journal_sua_da_culture.jpg',
+      title: 'Tạp chí: Văn hóa Cà Phê Sữa Đá Phin Đồng Sài Gòn',
+      altText: 'Phin đồng truyền thống nhỏ giọt cà phê sữa đá Việt Nam dưới nắng sáng',
+    },
+    {
+      filename: 'journal_anaerobic_ferment.jpg',
+      url: '/assets/journal/journal_anaerobic_ferment.jpg',
+      title: 'Tạp chí: Bồn lên men Yếm khí Anaerobic & Sơ chế mới',
+      altText: 'Hệ thống bồn inox lên men yếm khí Anaerobic cùng sọt quả cà phê chín đỏ',
+    },
+    {
+      filename: 'journal_green_warehouse.jpg',
+      url: '/assets/journal/journal_green_warehouse.jpg',
+      title: 'Tạp chí: Kho bảo quản Nhân xanh chuẩn độ ẩm & GrainPro',
+      altText: 'Kho lưu trữ bao đay cà phê nhân xanh đặc sản với lót GrainPro chống ẩm',
+    },
+    {
+      filename: 'journal_latte_art_milk.jpg',
+      url: '/assets/journal/journal_latte_art_milk.jpg',
+      title: 'Tạp chí: Cân bằng Espresso & Nghệ thuật tạo bọt sữa',
+      altText: 'Barista rót sữa tạo hình Rosetta vào tách gốm xanh ngọc trên nền Espresso',
+    },
+    {
+      filename: 'journal_farmer_harvest.jpg',
+      url: '/assets/journal/journal_farmer_harvest.jpg',
+      title: 'Tạp chí: Người nông dân Tây Nguyên thu hái chín đỏ',
+      altText: 'Nông dân Tây Nguyên hái chọn lọc quả cà phê chín đỏ vào gùi tre lúc bình minh',
+    },
+    {
+      filename: 'journal_traceability_lot.jpg',
+      url: '/assets/journal/journal_traceability_lot.jpg',
+      title: 'Tạp chí: Hồ sơ Truy xuất Nguồn gốc & Mẫu thử Lô hạt',
+      altText: 'Lọ thủy tinh mẫu nhân xanh, hạt rang và thẻ truy xuất lô cà phê đặc sản',
+    },
+    {
+      filename: 'journal_climate_highlands.jpg',
+      url: '/assets/journal/journal_climate_highlands.jpg',
+      title: 'Tạp chí: Đồi Cà phê Cao nguyên, Sương sớm & Biến đổi Khí hậu',
+      altText: 'Đồi cà phê đất đỏ bazan Tây Nguyên ẩn hiện trong sương sớm dưới cây che bóng',
+    },
+    {
+      filename: 'journal_commodity_exchange.jpg',
+      url: '/assets/journal/journal_commodity_exchange.jpg',
+      title: 'Tạp chí: Chuỗi Giá trị Cà phê & Thương hiệu Đặc sản',
+      altText: 'Cân đồng cổ, nhân xanh, hạt rang và tách Espresso thể hiện giá trị cà phê đặc sản',
+    },
+    {
+      filename: 'journal_espresso_crema.jpg',
+      url: '/assets/journal/journal_espresso_crema.jpg',
+      title: 'Tạp chí: Chiết xuất Espresso Bottomless & Lớp Crema Vằn Hổ',
+      altText: 'Chiết xuất Espresso không đáy tạo dòng chảy mật ong và lớp crema vằn hổ',
+    },
+  ];
+  const insertEditorialAsset = db.prepare(`
+    INSERT OR IGNORE INTO media_assets (filename, url, title, alt_text, mime_type, size_bytes, source_type)
+    VALUES (?, ?, ?, ?, 'image/jpeg', ?, 'uploaded')
+  `);
+  for (const asset of editorialJournalLibraryAssets) {
+    let sizeBytes = 0;
+    try {
+      const fullPath = path.resolve(process.cwd(), 'public', asset.url.replace(/^\//, ''));
+      if (fs.existsSync(fullPath)) {
+        sizeBytes = fs.statSync(fullPath).size;
+      }
+    } catch {
+      sizeBytes = 0;
+    }
+    insertEditorialAsset.run(asset.filename, asset.url, asset.title, asset.altText, sizeBytes);
+  }
+
+  // 11c. Diversify cover images across all 50 Coffee Journal articles (max 2 uses/image; never overwrites cms_edited rows)
+  const diverseJournalImageMap: Record<string, string> = {
+    'understanding-cbu-washed-process-in-vietnam': 'journal_cbu_washed',
+    'culi-peaberry-morphology-explained': 'journal_culi_peaberry',
+    'vietnamese-phin-and-espresso-precision': 'journal_phin_espresso',
+    'nghe-thuat-pha-phin-viet-nam-chuan-roar': 'journal_phin_ritual',
+    'hanh-trinh-arabica-cau-dat-1500m': 'journal_caudat_arabica',
+    'phan-biet-natural-honey-va-cbu-washed': 'journal_coffee_processes',
+    'bi-quyet-chon-hat-rang-s18-cho-quan-espresso': 'journal_s18_roastery',
+    '7-ca-tinh-roar-va-gu-thuong-thuc-cua-ban': 'journal_tasting_archetypes',
+    'van-hoa-cold-brew-va-qua-tang-ca-phe-cao-cap': 'journal_coldbrew_gifting',
+    'nhiet-do-va-do-am-len-men-hat-nhan-xanh': 'journal_defect_sorting',
+    'quy-trinh-tach-vo-xat-nhot-cbu-khep-kin': 'journal_cbu_washed',
+    'robusta-tr4-tr9-va-arabica-catimor-bourbon-viet-nam': 'product_robusta_house',
+    'tieu-chuan-sang-s14-s16-s18-trong-thuong-mai': 'journal_defect_sorting',
+    'ty-le-bloom-chiet-xuat-va-can-bang-do-chua-ngot': 'journal_degassing_bloom',
+    'kien-truc-tang-huong-espresso-crema-va-ristretto': 'journal_espresso_crema',
+    'phan-ung-maillard-va-first-crack-trong-rang-ca-phe': 'product_roasting_drum_clean',
+    'nhan-dien-ca-phe-rang-moc-100-phan-tram': 'journal_roast_degrees',
+    'tho-nhuong-dat-do-bazan-dak-lak-va-dak-nong': 'origin_central_highlands',
+    'arabica-tay-bac-son-la-dien-bien-va-mang-den': 'journal_climate_highlands',
+    'hanh-trinh-ca-phe-tu-ethiopia-den-viet-nam': 'journal_ethiopia_heritage',
+    'cay-ca-phe-cau-tao-sinh-truong-va-vong-doi': 'journal_coffee_botany',
+    'arabica-robusta-va-nhung-loai-ca-phe-tren-the-gioi': 'product_arabica_selection',
+    'ban-do-ca-phe-the-gioi-cac-quoc-gia-va-vung-trong': 'journal_ethiopia_heritage',
+    'do-cao-vung-trong-va-cac-giong-ca-phe-tren-the-gioi': 'journal_caudat_arabica',
+    'tu-hoa-den-hat-hanh-trinh-hinh-thanh-chat-luong': 'journal_coffee_botany',
+    'giai-ma-huong-vi-ca-phe-tu-huong-thom-den-hau-vi': 'journal_cupping_lab',
+    'mua-vu-ca-phe-thu-hoach-chon-loc-va-chat-luong': 'hero_highland_harvest_banner',
+    'nguoi-trong-ca-phe-nen-tang-cua-mot-ly-ca-phe-tot': 'journal_farmer_harvest',
+    'loi-hat-ca-phe-nhan-xanh-nhin-hat-doan-chat-luong': 'product_green_coffee_beans',
+    'cupping-cach-chuyen-gia-danh-gia-chat-luong-ca-phe': 'journal_cupping_lab',
+    'light-medium-dark-roast-ba-cap-do-rang-khac-nhau-the-nao': 'journal_roast_degrees',
+    'ca-phe-sau-khi-rang-degassing-co2-va-thoi-diem-pha': 'journal_degassing_bloom',
+    'nghe-thuat-phoi-tron-ca-phe-tao-nen-mot-ban-sac': 'product_signature_reserve',
+    'ca-phe-sua-da-bieu-tuong-van-hoa-ca-phe-viet': 'journal_sua_da_culture',
+    'doc-vi-ca-phe-huong-vi-body-va-hau-vi-trong-thuc-hanh': 'journal_tasting_archetypes',
+    'anaerobic-carbonic-maceration-va-phuong-phap-so-che-moi': 'journal_anaerobic_ferment',
+    'bao-quan-ca-phe-nhan-xanh-tu-kho-hang-den-on-dinh-lau-dai': 'journal_green_warehouse',
+    'ma-tran-rang-ca-phe-giong-so-che-va-chien-luoc-nhiet': 'journal_s18_roastery',
+    'tu-hat-den-tach-kiem-soat-chat-luong-sau-rang': 'journal_espresso_crema',
+    'phoi-tron-robusta-va-arabica-khoa-hoc-cua-su-can-bang': 'hero_signature_reserve_banner',
+    'xay-dung-dai-san-pham-ca-phe-tu-nguyen-lieu-den-khau-vi': 'journal_commodity_exchange',
+    'nuoc-pha-ca-phe-do-cung-khoang-chat-va-huong-vi': 'journal_water_chemistry',
+    'tu-ca-phe-den-den-ca-phe-sua-cach-can-bang-huong-vi': 'journal_latte_art_milk',
+    'chuoi-gia-tri-ca-phe-tu-nong-dan-den-nguoi-thuong-thuc': 'journal_farmer_harvest',
+    'truy-xuat-nguon-goc-minh-bach-hanh-trinh-hat-ca-phe': 'journal_traceability_lot',
+    'ca-phe-ben-vung-nuoc-dat-khi-hau-va-sinh-ke': 'journal_sustainable_farm',
+    'bien-doi-khi-hau-va-tuong-lai-vung-trong-ca-phe': 'journal_climate_highlands',
+    'thi-truong-ca-phe-tu-gia-hang-hoa-den-gia-tri-thuong-hieu': 'journal_commodity_exchange',
+    'tuong-lai-ca-phe-viet-nam-chat-luong-cong-nghe-va-ban-sac': 'hero_roar_coffee',
+    'roar-coffee-khoi-ban-linh-dam-chat-rieng': 'product_brewing_ritual',
+  };
+  const updateJournalImgIfNotEdited = db.prepare(
+    'UPDATE journal_articles SET image_key = ? WHERE slug = ? AND COALESCE(cms_edited, 0) = 0 AND image_key != ?'
+  );
+  for (const [slug, imgKey] of Object.entries(diverseJournalImageMap)) {
+    updateJournalImgIfNotEdited.run(imgKey, slug, imgKey);
+  }
+
   // 12. Normalize legacy Coffee Journal categories to the 5 canonical categories
   const categoryNormalizationMap: Record<string, string> = {
     Brewing: 'Brewing techniques',

@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, ChevronDown, Menu, Monitor, Moon, Search, ShoppingBag, Sun, User, X, Phone, Mail } from 'lucide-react';
 import { AdaptiveLogo } from './AdaptiveLogo';
 import { PWAInstallButton } from './PWAInstallPrompt';
 import { stripLocalePrefix, useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
+import { groupSubMenuItems, parseCmsMenus, type CmsMenuItem, type CmsSubMenuItem } from '../lib/cmsNavigation';
+
+function isExternalHref(path: string): boolean {
+  return /^https?:\/\//i.test(path);
+}
 
 export const Header: React.FC = () => {
   const { lang, setLang, t, localePath } = useI18n();
@@ -13,11 +18,36 @@ export const Header: React.FC = () => {
   const { pathname, search } = useLocation();
   const cleanPath = stripLocalePrefix(pathname);
 
-  const [openMega, setOpenMega] = useState<'coffee' | 'discover' | 'partners' | null>(null);
+  const [openMegaId, setOpenMegaId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [drawerExpanded, setDrawerExpanded] = useState<string | null>('coffee');
+  const [drawerExpanded, setDrawerExpanded] = useState<string | null>('m-coffee');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const allMenus = useMemo(() => parseCmsMenus(settings.cms_menus_json), [settings.cms_menus_json]);
+
+  const headerMenus = useMemo(
+    () => allMenus.filter((m) => m.location === 'header' && m.visible),
+    [allMenus]
+  );
+
+  const quickBarMenus = useMemo(
+    () => allMenus.filter((m) => m.location === 'header_quickbar' && m.visible),
+    [allMenus]
+  );
+
+  const activeMegaItem: CmsMenuItem | null = useMemo(() => {
+    if (!openMegaId) return null;
+    const found = headerMenus.find((m) => m.id === openMegaId);
+    if (!found) return null;
+    const visibleChildren = (found.children || []).filter((c) => c.visible !== false);
+    return visibleChildren.length > 0 ? found : null;
+  }, [headerMenus, openMegaId]);
+
+  const activeMegaGroups = useMemo(() => {
+    if (!activeMegaItem?.children?.length) return [];
+    return groupSubMenuItems(activeMegaItem.children);
+  }, [activeMegaItem]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,14 +58,75 @@ export const Header: React.FC = () => {
   };
 
   const closeAll = () => {
-    setOpenMega(null);
+    setOpenMegaId(null);
     setDrawerOpen(false);
   };
+
+  const renderNavLink = (
+    item: { path: string; labelVi: string; labelEn: string; openInNewTab?: boolean },
+    className: string,
+    onMouseEnter?: () => void
+  ) => {
+    const label = lang === 'vi' ? item.labelVi : item.labelEn;
+    if (isExternalHref(item.path) || item.openInNewTab) {
+      return (
+        <a
+          href={isExternalHref(item.path) ? item.path : localePath(item.path)}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={closeAll}
+          onMouseEnter={onMouseEnter}
+          className={className}
+        >
+          {label}
+        </a>
+      );
+    }
+    return (
+      <Link to={localePath(item.path)} onClick={closeAll} onMouseEnter={onMouseEnter} className={className}>
+        {label}
+      </Link>
+    );
+  };
+
+  const renderSubLink = (sub: CmsSubMenuItem, extraClass = '') => {
+    const label = lang === 'vi' ? sub.labelVi : sub.labelEn;
+    const baseClass = sub.highlight
+      ? `font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline ${extraClass}`
+      : `hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors ${extraClass}`;
+    if (isExternalHref(sub.path) || sub.openInNewTab) {
+      return (
+        <a
+          href={isExternalHref(sub.path) ? sub.path : localePath(sub.path)}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={closeAll}
+          className={baseClass}
+        >
+          {label}
+        </a>
+      );
+    }
+    return (
+      <Link to={localePath(sub.path)} onClick={closeAll} className={baseClass}>
+        {label}
+      </Link>
+    );
+  };
+
+  const showCoffeeCatalogCard = activeMegaItem?.id === 'm-coffee';
+  const desktopMegaGridCols = (() => {
+    const totalCols = activeMegaGroups.length + (showCoffeeCatalogCard ? 1 : 0);
+    if (totalCols >= 4) return 'grid-cols-4';
+    if (totalCols === 3) return 'grid-cols-3';
+    if (totalCols === 2) return 'grid-cols-2';
+    return 'grid-cols-1 max-w-md';
+  })();
 
   return (
     <>
       <header
-        onMouseLeave={() => setOpenMega(null)}
+        onMouseLeave={() => setOpenMegaId(null)}
         className="sticky top-0 z-40 bg-[#F8F5EF]/95 dark:bg-[#0E1512]/95 backdrop-blur-md border-b border-[#202020]/10 dark:border-white/10 pt-safe transition-colors"
       >
         {/* Desktop Header */}
@@ -45,57 +136,50 @@ export const Header: React.FC = () => {
           </Link>
 
           <nav aria-label="Primary navigation" className="flex items-center gap-7 text-sm font-medium text-[#202020] dark:text-[#F1EFEA]">
-            <Link
-              to={localePath('/')}
-              onMouseEnter={() => setOpenMega(null)}
-              className="whitespace-nowrap shrink-0 hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors py-2"
-            >
-              {t('Trang chủ', 'Home')}
-            </Link>
+            {headerMenus.map((item) => {
+              const visibleChildren = (item.children || []).filter((c) => c.visible !== false);
+              const hasChildren = visibleChildren.length > 0;
+              const isHashOnly = item.path.startsWith('#') || !item.path.trim();
+              const label = lang === 'vi' ? item.labelVi : item.labelEn;
 
-            <div className="relative" onMouseEnter={() => setOpenMega('coffee')}>
-              <Link
-                to={localePath('/shop')}
-                onClick={closeAll}
-                className="flex items-center gap-1 whitespace-nowrap shrink-0 hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors py-2"
-                aria-expanded={openMega === 'coffee'}
-              >
-                <span>{t('Cà phê', 'Coffee')}</span>
-                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
-              </Link>
-            </div>
+              if (!hasChildren) {
+                return (
+                  <React.Fragment key={item.id}>
+                    {renderNavLink(
+                      item,
+                      'whitespace-nowrap shrink-0 hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors py-2',
+                      () => setOpenMegaId(null)
+                    )}
+                  </React.Fragment>
+                );
+              }
 
-            <div className="relative" onMouseEnter={() => setOpenMega('discover')}>
-              <button
-                type="button"
-                onClick={() => setOpenMega(openMega === 'discover' ? null : 'discover')}
-                className="flex items-center gap-1 whitespace-nowrap shrink-0 hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors py-2 cursor-pointer"
-                aria-expanded={openMega === 'discover'}
-              >
-                <span>{t('Khám phá', 'Discover')}</span>
-                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
-              </button>
-            </div>
-
-            <div className="relative" onMouseEnter={() => setOpenMega('partners')}>
-              <button
-                type="button"
-                onClick={() => setOpenMega(openMega === 'partners' ? null : 'partners')}
-                className="flex items-center gap-1 whitespace-nowrap shrink-0 hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors py-2 cursor-pointer"
-                aria-expanded={openMega === 'partners'}
-              >
-                <span>{t('Hợp tác', 'Partners')}</span>
-                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
-              </button>
-            </div>
-
-            <Link
-              to={localePath('/contact')}
-              onMouseEnter={() => setOpenMega(null)}
-              className="whitespace-nowrap shrink-0 hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors py-2"
-            >
-              {t('Liên hệ', 'Contact')}
-            </Link>
+              return (
+                <div key={item.id} className="relative" onMouseEnter={() => setOpenMegaId(item.id)}>
+                  {isHashOnly ? (
+                    <button
+                      type="button"
+                      onClick={() => setOpenMegaId(openMegaId === item.id ? null : item.id)}
+                      className="flex items-center gap-1 whitespace-nowrap shrink-0 hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors py-2 cursor-pointer"
+                      aria-expanded={openMegaId === item.id}
+                    >
+                      <span>{label}</span>
+                      <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                    </button>
+                  ) : (
+                    <Link
+                      to={localePath(item.path)}
+                      onClick={closeAll}
+                      className="flex items-center gap-1 whitespace-nowrap shrink-0 hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors py-2"
+                      aria-expanded={openMegaId === item.id}
+                    >
+                      <span>{label}</span>
+                      <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                    </Link>
+                  )}
+                </div>
+              );
+            })}
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
@@ -278,42 +362,32 @@ export const Header: React.FC = () => {
           </div>
         </div>
 
-        {/* Always-Visible Product Category Quick-Access Bar */}
-        <div className="bg-[#003D25] text-[#F8F5EF] border-t border-white/10">
-          <nav
-            aria-label={t('Danh mục sản phẩm nhanh', 'Quick product categories')}
-            className="max-w-[1280px] mx-auto px-4 sm:px-6 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1.5 text-xs"
-          >
-            {[
-              { path: '/coffee/roasted', vi: 'Cà phê Rang Xay', en: 'Roasted Coffee' },
-              { path: '/coffee/roasted-beans', vi: 'Cà phê Hạt Rang (kg)', en: 'Roasted Beans (kg)' },
-              { path: '/coffee/green-coffee', vi: 'Cà phê Nhân Xanh', en: 'Green Coffee' },
-              { path: '/coffee/instant', vi: 'Cà phê Hòa Tan', en: 'Instant Coffee' },
-              { path: '/coffee/pepper', vi: 'Tiêu Tây Nguyên', en: 'Highland Pepper' },
-              { path: '/coffee/gift-vouchers', vi: 'Gift Voucher', en: 'Gift Voucher' },
-              { path: '/shop', vi: 'Tất cả sản phẩm', en: 'All Products' },
-            ].map((cat) => {
-              const active =
-                cleanPath === cat.path ||
-                (cat.path === '/coffee/green-coffee' && cleanPath === '/shop' && search.includes('category=green_bean')) ||
-                (cat.path === '/shop' && cleanPath === '/shop' && !search.includes('category='));
-              return (
-                <Link
-                  key={cat.path}
-                  to={localePath(cat.path)}
-                  onClick={closeAll}
-                  className={`px-3 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
-                    active
-                      ? 'bg-[#C6A667] text-[#111111] font-bold'
-                      : 'text-[#F8F5EF]/85 hover:text-white hover:bg-white/10 font-medium'
-                  }`}
-                >
-                  {t(cat.vi, cat.en)}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
+        {/* Always-Visible Product Category Quick-Access Bar (Managed via Admin CMS) */}
+        {quickBarMenus.length > 0 && (
+          <div className="bg-[#003D25] text-[#F8F5EF] border-t border-white/10">
+            <nav
+              aria-label={t('Danh mục sản phẩm nhanh', 'Quick product categories')}
+              className="max-w-[1280px] mx-auto px-4 sm:px-6 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1.5 text-xs"
+            >
+              {quickBarMenus.map((cat) => {
+                const active =
+                  cleanPath === cat.path ||
+                  (cat.path === '/coffee/green-coffee' && cleanPath === '/shop' && search.includes('category=green_bean')) ||
+                  (cat.path === '/shop' && cleanPath === '/shop' && !search.includes('category='));
+                const cls = `px-3 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
+                  active
+                    ? 'bg-[#C6A667] text-[#111111] font-bold'
+                    : 'text-[#F8F5EF]/85 hover:text-white hover:bg-white/10 font-medium'
+                }`;
+                return (
+                  <React.Fragment key={cat.id}>
+                    {renderNavLink(cat, cls)}
+                  </React.Fragment>
+                );
+              })}
+            </nav>
+          </div>
+        )}
 
         {/* Desktop Search Bar Dropdown */}
         {searchOpen && (
@@ -349,351 +423,73 @@ export const Header: React.FC = () => {
           </div>
         )}
 
-        {/* Desktop Mega Menus */}
-        {openMega === 'coffee' && (
+        {/* Dynamic Desktop Level-2 Mega Menu Dropdown (Managed via Admin CMS) */}
+        {activeMegaItem && activeMegaGroups.length > 0 && (
           <div className="hidden lg:block border-t border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] shadow-lg">
-            <div className="max-w-[1280px] mx-auto px-6 py-8 grid grid-cols-4 gap-8">
-              <div>
-                <Link
-                  to={localePath('/coffee/roasted')}
-                  onClick={closeAll}
-                  className="inline-flex items-center gap-1 text-xs font-semibold tracking-wider uppercase text-[#00552B] dark:text-[#C6A667] mb-3 hover:underline"
-                >
-                  {t('Cà Phê Rang Xay →', 'Roasted Coffee →')}
-                </Link>
-                <ul className="space-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85">
-                  <li>
-                    <Link to={localePath('/product/robusta-house-blend')} onClick={closeAll} className="hover:text-[#00552B]">
-                      Robusta House Blend
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/product/arabica-selection')} onClick={closeAll} className="hover:text-[#00552B]">
-                      Arabica Selection
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/product/roar-espresso')} onClick={closeAll} className="hover:text-[#00552B]">
-                      {t('ROAR Espresso (Cá tính Cáo)', 'ROAR Espresso (Fox)')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/product/roar-espresso-gold')} onClick={closeAll} className="hover:text-[#00552B]">
-                      {t('ROAR Espresso Gold (Đại Bàng)', 'ROAR Espresso Gold (Eagle)')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/signature-reserve')} onClick={closeAll} className="hover:text-[#00552B] font-medium">
-                      Signature Reserve
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/coffee/roasted')} onClick={closeAll} className="hover:text-[#00552B]">
-                      {t('Tất cả dòng rang xay', 'All Roasted Collections')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/coffee/roasted-beans')} onClick={closeAll} className="hover:text-[#00552B] font-semibold text-[#00552B] dark:text-[#C6A667]">
-                      {t('Cà Phê Hạt Rang (Bảng giá kg / Sỉ)', 'Roasted Coffee Beans (Kg Tiers)')}
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <Link
-                  to={localePath('/coffee/green-coffee')}
-                  onClick={closeAll}
-                  className="inline-flex items-center gap-1 text-xs font-semibold tracking-wider uppercase text-[#00552B] dark:text-[#C6A667] mb-3 hover:underline"
-                >
-                  {t('Cà Phê Nhân Xanh →', 'Green Coffee Beans →')}
-                </Link>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85">
-                  <Link to={`${localePath('/coffee/green-coffee')}?type=Robusta`} onClick={closeAll} className="hover:text-[#00552B]">
-                    Robusta
-                  </Link>
-                  <Link to={`${localePath('/coffee/green-coffee')}?screen=S14`} onClick={closeAll} className="hover:text-[#00552B]">
-                    {t('Cỡ sàng S14', 'Screen S14')}
-                  </Link>
-                  <Link to={`${localePath('/coffee/green-coffee')}?type=Arabica`} onClick={closeAll} className="hover:text-[#00552B]">
-                    Arabica
-                  </Link>
-                  <Link to={`${localePath('/coffee/green-coffee')}?screen=S16`} onClick={closeAll} className="hover:text-[#00552B]">
-                    {t('Cỡ sàng S16', 'Screen S16')}
-                  </Link>
-                  <Link to={`${localePath('/coffee/green-coffee')}?type=Culi`} onClick={closeAll} className="hover:text-[#00552B]">
-                    {t('Culi (Hạt tròn)', 'Culi / Peaberry')}
-                  </Link>
-                  <Link to={`${localePath('/coffee/green-coffee')}?screen=S18`} onClick={closeAll} className="hover:text-[#00552B]">
-                    {t('Cỡ sàng S18', 'Screen S18')}
-                  </Link>
-                  <Link to={`${localePath('/coffee/green-coffee')}?proc=NAT`} onClick={closeAll} className="hover:text-[#00552B]">
-                    {t('Sơ chế Khô (Natural)', 'Natural')}
-                  </Link>
-                  <Link to={`${localePath('/coffee/green-coffee')}?proc=HON`} onClick={closeAll} className="hover:text-[#00552B]">
-                    {t('Sơ chế Mật ong (Honey)', 'Honey')}
-                  </Link>
-                  <Link to={`${localePath('/coffee/green-coffee')}?proc=CBU`} onClick={closeAll} className="hover:text-[#00552B] col-span-2">
-                    {t('Chế biến ướt (Washed / CBU)', 'Washed / CBU')}
-                  </Link>
-                  <Link
-                    to={localePath('/coffee/green-beans')}
-                    onClick={closeAll}
-                    className="col-span-2 pt-2 mt-1 border-t border-[#202020]/10 dark:border-white/10 text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline"
-                  >
-                    {t('Mở Ma trận Nhân xanh (27 SKU) →', 'Open 27-SKU Green Matrix →')}
-                  </Link>
-                </div>
-              </div>
-
-              <div>
-                <Link
-                  to={localePath('/coffee/instant')}
-                  onClick={closeAll}
-                  className="inline-flex items-center gap-1 text-xs font-semibold tracking-wider uppercase text-[#00552B] dark:text-[#C6A667] mb-3 hover:underline"
-                >
-                  {t('Cà Phê Hòa Tan →', 'Instant Coffee →')}
-                </Link>
-                <ul className="space-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85">
-                  <li>
-                    <Link to={localePath('/product/instant-silver-collection')} onClick={closeAll} className="hover:text-[#00552B]">
-                      {t('Bộ sưu tập Hòa tan Silver', 'Silver Collection')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/product/instant-gold-collection')} onClick={closeAll} className="hover:text-[#00552B]">
-                      {t('Bộ sưu tập Hòa tan Gold', 'Gold Collection')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/coffee/instant')} onClick={closeAll} className="hover:text-[#00552B]">
-                      {t('Xem bộ sưu tập hòa tan', 'View Instant Coffee')}
-                    </Link>
-                  </li>
-                  <li className="pt-2 border-t border-[#202020]/10 dark:border-white/10">
-                    <Link to={localePath('/coffee/pepper')} onClick={closeAll} className="hover:text-[#00552B] font-semibold text-[#00552B] dark:text-[#C6A667]">
-                      {t('Tiêu Đen & Tiêu Sọ Tây Nguyên', 'Highland Black & White Pepper')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/coffee/gift-vouchers')} onClick={closeAll} className="hover:text-[#00552B] font-semibold text-[#00552B] dark:text-[#C6A667]">
-                      {t('Thẻ Quà Tặng Gift Voucher (50k–1tr)', 'ROAR Gift Vouchers (50k–1M)')}
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div className="bg-[#F8F5EF] dark:bg-[#0E1512] p-5 rounded-lg flex flex-col justify-between">
-                <div>
-                  <p className="text-xs text-[#00552B] dark:text-[#C6A667] font-semibold uppercase tracking-wider mb-1">
-                    {t('Danh mục toàn diện', 'Full Catalog')}
-                  </p>
-                  <p className="text-sm text-[#202020]/80 dark:text-[#F1EFEA]/80 leading-relaxed">
-                    {t(
-                      'Khám phá toàn bộ sản phẩm bán lẻ, nhân xanh 27 cấu hình B2B và ưu đãi thành viên.',
-                      'Explore retail roasts, the 27-variant B2B green coffee matrix, and member offers.'
+            <div className={`max-w-[1280px] mx-auto px-6 py-8 grid ${desktopMegaGridCols} gap-8`}>
+              {activeMegaGroups.map((group) => {
+                const useTwoColGrid = group.items.length >= 9 && activeMegaGroups.length >= 2;
+                return (
+                  <div key={group.key}>
+                    {(group.groupVi || group.groupEn) && (
+                      <p className="text-xs font-semibold tracking-wider uppercase text-[#00552B] dark:text-[#C6A667] mb-3">
+                        {lang === 'vi' ? group.groupVi : group.groupEn}
+                      </p>
                     )}
-                  </p>
+                    <ul
+                      className={
+                        useTwoColGrid
+                          ? 'grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85'
+                          : 'space-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85'
+                      }
+                    >
+                      {group.items.map((sub) => (
+                        <li key={sub.id} className={useTwoColGrid && sub.highlight ? 'col-span-2 pt-1.5 border-t border-[#202020]/10 dark:border-white/10' : ''}>
+                          {renderSubLink(sub)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+
+              {showCoffeeCatalogCard && (
+                <div className="bg-[#F8F5EF] dark:bg-[#0E1512] p-5 rounded-lg flex flex-col justify-between">
+                  <div>
+                    <p className="text-xs text-[#00552B] dark:text-[#C6A667] font-semibold uppercase tracking-wider mb-1">
+                      {t('Danh mục toàn diện', 'Full Catalog')}
+                    </p>
+                    <p className="text-sm text-[#202020]/80 dark:text-[#F1EFEA]/80 leading-relaxed">
+                      {t(
+                        'Khám phá toàn bộ sản phẩm bán lẻ, nhân xanh 27 cấu hình B2B và ưu đãi thành viên.',
+                        'Explore retail roasts, the 27-variant B2B green coffee matrix, and member offers.'
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-2 mt-4">
+                    <Link
+                      to={localePath('/shop')}
+                      onClick={closeAll}
+                      className="inline-flex justify-center px-4 py-2 bg-[#00552B] text-white text-xs font-medium rounded hover:bg-[#003D25] transition-colors"
+                    >
+                      {t('Tất cả sản phẩm', 'All Products')}
+                    </Link>
+                    <Link
+                      to={localePath('/promotions')}
+                      onClick={closeAll}
+                      className="inline-flex justify-center px-4 py-2 border border-[#00552B]/30 dark:border-[#C6A667]/40 text-[#00552B] dark:text-[#C6A667] text-xs font-medium rounded hover:bg-[#00552B]/5 transition-colors"
+                    >
+                      {t('Ưu đãi & Voucher', 'Promotions & Vouchers')}
+                    </Link>
+                  </div>
                 </div>
-                <div className="flex flex-col gap-2 mt-4">
-                  <Link
-                    to={localePath('/shop')}
-                    onClick={closeAll}
-                    className="inline-flex justify-center px-4 py-2 bg-[#00552B] text-white text-xs font-medium rounded hover:bg-[#003D25] transition-colors"
-                  >
-                    {t('Tất cả sản phẩm', 'All Products')}
-                  </Link>
-                  <Link
-                    to={localePath('/promotions')}
-                    onClick={closeAll}
-                    className="inline-flex justify-center px-4 py-2 border border-[#00552B]/30 dark:border-[#C6A667]/40 text-[#00552B] dark:text-[#C6A667] text-xs font-medium rounded hover:bg-[#00552B]/5 transition-colors"
-                  >
-                    {t('Ưu đãi & Voucher', 'Promotions & Vouchers')}
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {openMega === 'discover' && (
-          <div className="hidden lg:block border-t border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] shadow-lg">
-            <div className="max-w-[1280px] mx-auto px-6 py-8 grid grid-cols-3 gap-8">
-              <div>
-                <p className="text-xs font-semibold tracking-wider uppercase text-[#00552B] dark:text-[#C6A667] mb-3">
-                  {t('Bản sắc & Câu chuyện', 'Brand & Identity')}
-                </p>
-                <ul className="space-y-2.5 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85">
-                  <li>
-                    <Link to={localePath('/about')} onClick={closeAll} className="hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('Về ROAR COFFEE', 'About ROAR COFFEE')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/personalities')} onClick={closeAll} className="hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('7 Cá Tính Thương Hiệu', 'Seven Personalities')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/signature-reserve')} onClick={closeAll} className="hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      Signature Reserve
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold tracking-wider uppercase text-[#00552B] dark:text-[#C6A667] mb-3">
-                  {t('Nguồn gốc & Chế tác', 'Origins & Craft')}
-                </p>
-                <ul className="space-y-2.5 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85">
-                  <li>
-                    <Link to={localePath('/origins')} onClick={closeAll} className="hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('Bản đồ Vùng Nguyên Liệu', 'Coffee Origins Map')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/farm-to-cup')} onClick={closeAll} className="hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('Hành trình Từ Nông Trại Đến Tách Cà Phê', 'From Farm to Cup')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/brewing')} onClick={closeAll} className="hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('Hướng Dẫn Pha Chế', 'Brewing Guide')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/brewing-handbook')} onClick={closeAll} className="hover:text-[#00552B] dark:hover:text-[#C6A667] font-semibold text-[#00552B] dark:text-[#C6A667]">
-                      {t('Cẩm Nang Pha Chế (15 chuyên đề)', 'Brewing Handbook (15 Guides)')}
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold tracking-wider uppercase text-[#00552B] dark:text-[#C6A667] mb-3">
-                  {t('Tri thức & Cộng đồng', 'Journal & Community')}
-                </p>
-                <ul className="space-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85">
-                  <li>
-                    <Link to={localePath('/journal')} onClick={closeAll} className="font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline">
-                      {t('Tất cả Tạp chí Cà Phê →', 'All Coffee Journal →')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={`${localePath('/journal')}?category=${encodeURIComponent('Coffee processing')}`} onClick={closeAll} className="text-[13px] hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('· Sơ chế & Chế biến', '· Coffee Processing')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={`${localePath('/journal')}?category=${encodeURIComponent('Coffee varieties')}`} onClick={closeAll} className="text-[13px] hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('· Giống & Phân loại hạt', '· Coffee Varieties')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={`${localePath('/journal')}?category=${encodeURIComponent('Brewing techniques')}`} onClick={closeAll} className="text-[13px] hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('· Kỹ thuật Pha chế', '· Brewing Techniques')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={`${localePath('/journal')}?category=${encodeURIComponent('Coffee knowledge')}`} onClick={closeAll} className="text-[13px] hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('· Kiến thức Cà phê', '· Coffee Knowledge')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={`${localePath('/journal')}?category=${encodeURIComponent('Coffee origins')}`} onClick={closeAll} className="text-[13px] hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('· Vùng Nguyên liệu', '· Coffee Origins')}
-                    </Link>
-                  </li>
-                  <li className="pt-1.5 border-t border-[#202020]/10 dark:border-white/10">
-                    <Link to={localePath('/farm-membership')} onClick={closeAll} className="hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('Trang trại ROAR & Thành viên (Định hướng)', 'ROAR Coffee Farm & Membership')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/play')} onClick={closeAll} className="font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline">
-                      {t('ROAR Play & Win — Săn Quà Cà Phê', 'ROAR Play & Win — Interactive Gifts')}
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {openMega === 'partners' && (
-          <div className="hidden lg:block border-t border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] shadow-lg">
-            <div className="max-w-[1280px] mx-auto px-6 py-8 grid grid-cols-3 gap-8">
-              <div>
-                <p className="text-xs font-semibold tracking-wider uppercase text-[#00552B] dark:text-[#C6A667] mb-3">
-                  {t('Thương mại Nội địa', 'Domestic Commercial')}
-                </p>
-                <ul className="space-y-2.5 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85">
-                  <li>
-                    <Link to={`${localePath('/partners')}?tab=distributors`} onClick={closeAll} className="hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('Nhà phân phối', 'Distributors')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={`${localePath('/partners')}?tab=wholesale`} onClick={closeAll} className="hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('Bán sỉ cà phê rang & nhân xanh', 'Wholesale')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={`${localePath('/partners')}?tab=horeca`} onClick={closeAll} className="hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('Quán cà phê · Nhà hàng · Khách sạn (HORECA)', 'HORECA')}
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold tracking-wider uppercase text-[#00552B] dark:text-[#C6A667] mb-3">
-                  {t('Sản xuất & Quốc tế', 'Manufacturing & Global')}
-                </p>
-                <ul className="space-y-2.5 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85">
-                  <li>
-                    <Link to={localePath('/oem-export')} onClick={closeAll} className="hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('Gia công OEM & Nhãn riêng', 'OEM / Private Label')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={`${localePath('/oem-export')}#export`} onClick={closeAll} className="hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('Xuất khẩu cà phê Việt Nam', 'Export')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to={localePath('/coffee/green-beans')} onClick={closeAll} className="hover:text-[#00552B] dark:hover:text-[#C6A667]">
-                      {t('Báo giá Nhân xanh S14/S16/S18', 'Green Coffee Quotations')}
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold tracking-wider uppercase text-[#00552B] dark:text-[#C6A667] mb-3">
-                  {t('Quà tặng Doanh nghiệp', 'Corporate Gifting')}
-                </p>
-                <p className="text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 mb-3">
-                  {t(
-                    'Hộp quà Signature Reserve & bộ sưu tập cá tính thiết kế riêng cho đối tác.',
-                    'Signature Reserve presentation boxes tailored for executive and corporate gifting.'
-                  )}
-                </p>
-                <Link
-                  to={`${localePath('/signature-reserve')}#gifting`}
-                  onClick={closeAll}
-                  className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline"
-                >
-                  {t('Tìm hiểu Quà tặng Doanh nghiệp →', 'Explore Corporate Gifting →')}
-                </Link>
-              </div>
+              )}
             </div>
           </div>
         )}
       </header>
 
-      {/* Mobile Slide-in Navigation Drawer */}
+      {/* Mobile Slide-in Navigation Drawer (Synchronized with Admin CMS Level-1 & Level-2 Menus) */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-black/55" onClick={() => setDrawerOpen(false)} />
@@ -724,135 +520,54 @@ export const Header: React.FC = () => {
             </form>
 
             <nav className="flex-1 px-4 py-3 space-y-1 text-sm font-medium text-[#202020] dark:text-[#F1EFEA]">
-              <Link to={localePath('/')} onClick={closeAll} className="block py-3 border-b border-[#202020]/8 dark:border-white/10">
-                {t('Trang chủ', 'Home')}
-              </Link>
+              {headerMenus.map((item) => {
+                const visibleChildren = (item.children || []).filter((c) => c.visible !== false);
+                const label = lang === 'vi' ? item.labelVi : item.labelEn;
 
-              <div className="border-b border-[#202020]/8 dark:border-white/10">
-                <button
-                  type="button"
-                  onClick={() => setDrawerExpanded(drawerExpanded === 'coffee' ? null : 'coffee')}
-                  className="w-full py-3 flex items-center justify-between cursor-pointer"
-                >
-                  <span>{t('Cà phê', 'Coffee')}</span>
-                  <ChevronDown className={`w-4 h-4 transition-transform ${drawerExpanded === 'coffee' ? 'rotate-180' : ''}`} />
-                </button>
-                {drawerExpanded === 'coffee' && (
-                  <div className="pb-3 pl-3 space-y-2 text-[13px] font-normal text-[#202020]/80 dark:text-[#F1EFEA]/80">
-                    <Link to={localePath('/coffee/roasted')} onClick={closeAll} className="block py-1">
-                      {t('Cà phê rang xay', 'Roasted Coffee')}
-                    </Link>
-                    <Link to={localePath('/coffee/roasted-beans')} onClick={closeAll} className="block py-1 font-medium text-[#00552B] dark:text-[#C6A667]">
-                      {t('Cà phê Hạt rang (Sỉ/Lẻ theo kg)', 'Roasted Coffee Beans (Kg)')}
-                    </Link>
-                    <Link to={localePath('/coffee/green-coffee')} onClick={closeAll} className="block py-1">
-                      {t('Cà phê nhân xanh (Theo kg)', 'Green Coffee Beans (Per kg)')}
-                    </Link>
-                    <Link to={localePath('/coffee/green-beans')} onClick={closeAll} className="block py-1 text-[#00552B] dark:text-[#C6A667]">
-                      {t('Ma trận Nhân xanh B2B (27 SKU)', 'B2B Green Matrix (27 SKUs)')}
-                    </Link>
-                    <Link to={localePath('/coffee/instant')} onClick={closeAll} className="block py-1">
-                      {t('Cà phê hòa tan Silver & Gold', 'Instant Coffee Silver & Gold')}
-                    </Link>
-                    <Link to={localePath('/coffee/pepper')} onClick={closeAll} className="block py-1">
-                      {t('Tiêu Đen & Tiêu Sọ Tây Nguyên', 'Highland Black & White Pepper')}
-                    </Link>
-                    <Link to={localePath('/coffee/gift-vouchers')} onClick={closeAll} className="block py-1">
-                      {t('Thẻ quà tặng Gift Voucher', 'Gift Vouchers (50k–1M)')}
-                    </Link>
-                    <Link to={localePath('/signature-reserve')} onClick={closeAll} className="block py-1 font-medium text-[#00552B]">
-                      Signature Reserve
-                    </Link>
-                    <Link to={localePath('/shop')} onClick={closeAll} className="block py-1">
-                      {t('Tất cả sản phẩm', 'All Products')}
-                    </Link>
+                if (visibleChildren.length === 0) {
+                  return (
+                    <React.Fragment key={item.id}>
+                      {renderNavLink(item, 'block py-3 border-b border-[#202020]/8 dark:border-white/10')}
+                    </React.Fragment>
+                  );
+                }
+
+                const groups = groupSubMenuItems(visibleChildren);
+                const expanded = drawerExpanded === item.id;
+
+                return (
+                  <div key={item.id} className="border-b border-[#202020]/8 dark:border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => setDrawerExpanded(expanded ? null : item.id)}
+                      className="w-full py-3 flex items-center justify-between cursor-pointer"
+                    >
+                      <span>{label}</span>
+                      <ChevronDown className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                    </button>
+                    {expanded && (
+                      <div className="pb-3 pl-3 space-y-3 text-[13px] font-normal text-[#202020]/80 dark:text-[#F1EFEA]/80">
+                        {groups.map((grp) => (
+                          <div key={grp.key} className="space-y-1.5">
+                            {groups.length > 1 && (grp.groupVi || grp.groupEn) && (
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] pt-1">
+                                {lang === 'vi' ? grp.groupVi : grp.groupEn}
+                              </p>
+                            )}
+                            <div className="space-y-1.5 pl-1 border-l border-[#00552B]/20 dark:border-[#C6A667]/25">
+                              {grp.items.map((sub) => (
+                                <div key={sub.id} className="pl-2 py-0.5">
+                                  {renderSubLink(sub, 'block')}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-
-              <div className="border-b border-[#202020]/8 dark:border-white/10">
-                <button
-                  type="button"
-                  onClick={() => setDrawerExpanded(drawerExpanded === 'discover' ? null : 'discover')}
-                  className="w-full py-3 flex items-center justify-between cursor-pointer"
-                >
-                  <span>{t('Khám phá', 'Discover')}</span>
-                  <ChevronDown className={`w-4 h-4 transition-transform ${drawerExpanded === 'discover' ? 'rotate-180' : ''}`} />
-                </button>
-                {drawerExpanded === 'discover' && (
-                  <div className="pb-3 pl-3 space-y-2 text-[13px] font-normal text-[#202020]/80 dark:text-[#F1EFEA]/80">
-                    <Link to={localePath('/about')} onClick={closeAll} className="block py-1">
-                      {t('Về ROAR COFFEE', 'About ROAR COFFEE')}
-                    </Link>
-                    <Link to={localePath('/personalities')} onClick={closeAll} className="block py-1">
-                      {t('7 Cá Tính Thương Hiệu', 'Seven Personalities')}
-                    </Link>
-                    <Link to={localePath('/origins')} onClick={closeAll} className="block py-1">
-                      {t('Bản đồ Vùng Nguyên Liệu', 'Coffee Origins Map')}
-                    </Link>
-                    <Link to={localePath('/farm-to-cup')} onClick={closeAll} className="block py-1">
-                      {t('Từ Nông Trại Đến Tách Cà Phê', 'From Farm to Cup')}
-                    </Link>
-                    <Link to={localePath('/brewing')} onClick={closeAll} className="block py-1">
-                      {t('Hướng dẫn pha chế', 'Brewing Guide')}
-                    </Link>
-                    <Link to={localePath('/brewing-handbook')} onClick={closeAll} className="block py-1 font-medium text-[#00552B] dark:text-[#C6A667]">
-                      {t('Cẩm nang pha chế (15 chuyên đề)', 'Brewing Handbook (15 Guides)')}
-                    </Link>
-                    <Link to={localePath('/journal')} onClick={closeAll} className="block py-1 font-medium">
-                      {t('Tạp chí cà phê', 'Coffee Journal')}
-                    </Link>
-                    <div className="pl-3 space-y-1.5 text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70 border-l border-[#00552B]/25 dark:border-[#C6A667]/25">
-                      <Link to={`${localePath('/journal')}?category=${encodeURIComponent('Coffee processing')}`} onClick={closeAll} className="block py-0.5">
-                        {t('Sơ chế & Chế biến', 'Coffee Processing')}
-                      </Link>
-                      <Link to={`${localePath('/journal')}?category=${encodeURIComponent('Coffee varieties')}`} onClick={closeAll} className="block py-0.5">
-                        {t('Giống & Phân loại hạt', 'Coffee Varieties')}
-                      </Link>
-                      <Link to={`${localePath('/journal')}?category=${encodeURIComponent('Brewing techniques')}`} onClick={closeAll} className="block py-0.5">
-                        {t('Kỹ thuật Pha chế', 'Brewing Techniques')}
-                      </Link>
-                      <Link to={`${localePath('/journal')}?category=${encodeURIComponent('Coffee knowledge')}`} onClick={closeAll} className="block py-0.5">
-                        {t('Kiến thức Cà phê', 'Coffee Knowledge')}
-                      </Link>
-                      <Link to={`${localePath('/journal')}?category=${encodeURIComponent('Coffee origins')}`} onClick={closeAll} className="block py-0.5">
-                        {t('Vùng Nguyên liệu', 'Coffee Origins')}
-                      </Link>
-                    </div>
-                    <Link to={localePath('/farm-membership')} onClick={closeAll} className="block py-1">
-                      {t('Trang trại ROAR & Thành viên', 'ROAR Farm & Membership')}
-                    </Link>
-                    <Link to={localePath('/play')} onClick={closeAll} className="block py-1 font-semibold text-[#00552B] dark:text-[#C6A667]">
-                      {t('ROAR Play & Win — Săn Quà', 'ROAR Play & Win — Gifts')}
-                    </Link>
-                  </div>
-                )}
-              </div>
-
-              <div className="border-b border-[#202020]/8 dark:border-white/10">
-                <button
-                  type="button"
-                  onClick={() => setDrawerExpanded(drawerExpanded === 'partners' ? null : 'partners')}
-                  className="w-full py-3 flex items-center justify-between cursor-pointer"
-                >
-                  <span>{t('Hợp tác', 'Partners')}</span>
-                  <ChevronDown className={`w-4 h-4 transition-transform ${drawerExpanded === 'partners' ? 'rotate-180' : ''}`} />
-                </button>
-                {drawerExpanded === 'partners' && (
-                  <div className="pb-3 pl-3 space-y-2 text-[13px] font-normal text-[#202020]/80 dark:text-[#F1EFEA]/80">
-                    <Link to={localePath('/partners')} onClick={closeAll} className="block py-1">
-                      {t('Phân phối, Bán sỉ & Quán (HORECA)', 'Distributors, Wholesale & HORECA')}
-                    </Link>
-                    <Link to={localePath('/oem-export')} onClick={closeAll} className="block py-1">
-                      {t('Gia công OEM, Nhãn riêng & Xuất khẩu', 'OEM / Private Label / Export')}
-                    </Link>
-                  </div>
-                )}
-              </div>
-
-              <Link to={localePath('/contact')} onClick={closeAll} className="block py-3 border-b border-[#202020]/8 dark:border-white/10">
-                {t('Liên hệ', 'Contact')}
-              </Link>
+                );
+              })}
             </nav>
 
             <div className="p-4 border-t border-[#202020]/10 dark:border-white/10 space-y-3 bg-white dark:bg-[#16221C]">

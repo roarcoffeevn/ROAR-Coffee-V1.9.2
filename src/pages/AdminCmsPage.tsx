@@ -67,6 +67,7 @@ import { JournalManagerSection, type JournalAdminArticle } from '../components/a
 import { PagesManagerSection } from '../components/admin/PagesManagerSection';
 import { TeamRbacSection, type AdminTeamMember, type NonAdminCandidate } from '../components/admin/TeamRbacSection';
 import { AdminMenuCategoryManager } from '../components/admin/AdminMenuCategoryManager';
+import { AdminCustomerExportPanel } from '../components/admin/AdminCustomerExportPanel';
 import { AdminHeroBannerManager } from '../components/admin/AdminHeroBannerManager';
 import { AdminGamesManager } from '../components/admin/AdminGamesManager';
 import { AdminCombosManager } from '../components/admin/AdminCombosManager';
@@ -1923,6 +1924,13 @@ export const AdminCmsPage: React.FC = () => {
 
                 return (
                   <>
+                    <AdminCustomerExportPanel
+                      customers={customers}
+                      filteredCustomers={filteredCustomers}
+                      siteSettings={siteSettings}
+                      onSettingsUpdated={(next) => setSiteSettings(next)}
+                    />
+
                     <div className="bg-white p-3.5 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
                       <div className="relative flex-1 min-w-[220px]">
                         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />

@@ -19,11 +19,54 @@ interface ScrollRevealProps {
 type RevealCallback = () => void;
 
 const listenerMap = new WeakMap<Element, RevealCallback>();
+const pendingElements = new Set<Element>();
 let sharedObserver: IntersectionObserver | null = null;
+let fallbackListenersBound = false;
+let sweepRaf: number | null = null;
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function revealElement(el: Element): void {
+  const cb = listenerMap.get(el);
+  if (cb) {
+    cb();
+    listenerMap.delete(el);
+  }
+  pendingElements.delete(el);
+  sharedObserver?.unobserve(el);
+}
+
+function sweepVisibleElements(): void {
+  sweepRaf = null;
+  if (typeof window === 'undefined' || pendingElements.size === 0) return;
+  const viewH = window.innerHeight || document.documentElement.clientHeight || 800;
+  for (const el of Array.from(pendingElements)) {
+    if (!el.isConnected) {
+      pendingElements.delete(el);
+      listenerMap.delete(el);
+      continue;
+    }
+    const rect = el.getBoundingClientRect();
+    // Reveal if inside viewport, approaching bottom edge, or already scrolled above viewport
+    if (rect.top <= viewH + 120) {
+      revealElement(el);
+    }
+  }
+}
+
+function scheduleSweep(): void {
+  if (typeof window === 'undefined' || sweepRaf !== null) return;
+  sweepRaf = window.requestAnimationFrame(sweepVisibleElements);
+}
+
+function ensureFallbackListeners(): void {
+  if (typeof window === 'undefined' || fallbackListenersBound) return;
+  fallbackListenersBound = true;
+  window.addEventListener('scroll', scheduleSweep, { passive: true });
+  window.addEventListener('resize', scheduleSweep, { passive: true });
 }
 
 function getSharedObserver(): IntersectionObserver | null {
@@ -32,19 +75,14 @@ function getSharedObserver(): IntersectionObserver | null {
     sharedObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting || entry.intersectionRatio > 0) {
-            const cb = listenerMap.get(entry.target);
-            if (cb) {
-              cb();
-              listenerMap.delete(entry.target);
-            }
-            sharedObserver?.unobserve(entry.target);
+          if (entry.isIntersecting || entry.intersectionRatio > 0 || entry.boundingClientRect.top <= (window.innerHeight || 800) + 80) {
+            revealElement(entry.target);
           }
         }
       },
       {
         threshold: 0.01,
-        rootMargin: '0px 0px 40px 0px',
+        rootMargin: '80px 0px 80px 0px',
       }
     );
   }
@@ -89,8 +127,8 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
 
     // If element is already inside or above the viewport on mount, animate smoothly on next frame
     const rect = node.getBoundingClientRect();
-    const viewH = window.innerHeight || document.documentElement.clientHeight;
-    if (rect.top < viewH * 0.96 && rect.bottom > 0) {
+    const viewH = window.innerHeight || document.documentElement.clientHeight || 800;
+    if (rect.top <= viewH + 80) {
       const raf = window.requestAnimationFrame(triggerReveal);
       return () => window.cancelAnimationFrame(raf);
     }
@@ -101,11 +139,25 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
       return;
     }
 
+    ensureFallbackListeners();
     listenerMap.set(node, triggerReveal);
+    pendingElements.add(node);
     observer.observe(node);
 
+    // Secondary layout check after async images/sections settle
+    const postLayoutTimer = window.setTimeout(() => {
+      if (!node.isConnected) return;
+      const r = node.getBoundingClientRect();
+      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+      if (r.top <= vh + 120) {
+        revealElement(node);
+      }
+    }, 350);
+
     return () => {
+      window.clearTimeout(postLayoutTimer);
       listenerMap.delete(node);
+      pendingElements.delete(node);
       observer.unobserve(node);
     };
   }, [reduced]);
