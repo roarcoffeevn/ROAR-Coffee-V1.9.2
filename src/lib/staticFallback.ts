@@ -19,6 +19,9 @@ interface SnapshotFile {
     media_assets: any[];
     game_configs?: any[];
     game_rewards?: any[];
+    combos?: any[];
+    roast_batches?: any[];
+    inventory_logs?: any[];
   };
 }
 

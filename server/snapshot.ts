@@ -22,6 +22,9 @@ export interface RoarCmsSnapshot {
     media_assets: any[];
     game_configs?: any[];
     game_rewards?: any[];
+    combos?: any[];
+    roast_batches?: any[];
+    inventory_logs?: any[];
   };
 }
 
@@ -48,6 +51,9 @@ export function buildCmsSnapshot(db: Database.Database): RoarCmsSnapshot {
       media_assets: db.prepare('SELECT * FROM media_assets ORDER BY id ASC').all(),
       game_configs: db.prepare('SELECT * FROM game_configs ORDER BY game_key ASC').all(),
       game_rewards: db.prepare('SELECT * FROM game_rewards ORDER BY game_key ASC, slot_order ASC, id ASC').all(),
+      combos: db.prepare('SELECT * FROM combos ORDER BY sort_order ASC, id ASC').all(),
+      roast_batches: db.prepare('SELECT * FROM roast_batches ORDER BY roast_date DESC, id DESC').all(),
+      inventory_logs: db.prepare('SELECT * FROM inventory_logs ORDER BY id DESC LIMIT 120').all(),
     },
   };
 }
@@ -302,8 +308,8 @@ export function restoreFromSnapshot(db: Database.Database, options: { force?: bo
       const upsertArt = db.prepare(`
         INSERT INTO journal_articles (
           slug, category, tags_json, title_vi, title_en, excerpt_vi, excerpt_en,
-          content_vi, content_en, author, read_minutes, image_key, published, published_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          content_vi, content_en, author, read_minutes, image_key, gallery_json, chart_type, published, published_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(slug) DO UPDATE SET
           category = excluded.category,
           tags_json = excluded.tags_json,
@@ -316,13 +322,62 @@ export function restoreFromSnapshot(db: Database.Database, options: { force?: bo
           author = excluded.author,
           read_minutes = excluded.read_minutes,
           image_key = excluded.image_key,
+          gallery_json = excluded.gallery_json,
+          chart_type = excluded.chart_type,
           published = excluded.published
       `);
       for (const a of t.journal_articles) {
         upsertArt.run(
           a.slug, a.category, a.tags_json || '[]', a.title_vi, a.title_en, a.excerpt_vi, a.excerpt_en,
           a.content_vi, a.content_en, a.author, a.read_minutes || 4, a.image_key || 'hero_roar_coffee',
-          a.published ?? 1, a.published_at || new Date().toISOString()
+          a.gallery_json || '[]', a.chart_type || '', a.published ?? 1, a.published_at || new Date().toISOString()
+        );
+      }
+    }
+
+    if (Array.isArray(t.brewing_handbook_articles) && t.brewing_handbook_articles.length > 0 && (force || countOf('brewing_handbook_articles') === 0)) {
+      const upsertHb = db.prepare(`
+        INSERT INTO brewing_handbook_articles (
+          slug, topic, topic_vi, topic_en, title_vi, title_en, excerpt_vi, excerpt_en,
+          read_minutes, cover_image_key, spec_json, intro_vi_json, intro_en_json,
+          steps_vi_json, steps_en_json, barista_tip_vi, barista_tip_en,
+          primary_product_slug, secondary_product_slug, upsell_headline_vi, upsell_headline_en,
+          upsell_reason_vi, upsell_reason_en, sort_order, cms_edited, published
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(slug) DO UPDATE SET
+          topic = excluded.topic,
+          topic_vi = excluded.topic_vi,
+          topic_en = excluded.topic_en,
+          title_vi = excluded.title_vi,
+          title_en = excluded.title_en,
+          excerpt_vi = excluded.excerpt_vi,
+          excerpt_en = excluded.excerpt_en,
+          read_minutes = excluded.read_minutes,
+          cover_image_key = excluded.cover_image_key,
+          spec_json = excluded.spec_json,
+          intro_vi_json = excluded.intro_vi_json,
+          intro_en_json = excluded.intro_en_json,
+          steps_vi_json = excluded.steps_vi_json,
+          steps_en_json = excluded.steps_en_json,
+          barista_tip_vi = excluded.barista_tip_vi,
+          barista_tip_en = excluded.barista_tip_en,
+          primary_product_slug = excluded.primary_product_slug,
+          secondary_product_slug = excluded.secondary_product_slug,
+          upsell_headline_vi = excluded.upsell_headline_vi,
+          upsell_headline_en = excluded.upsell_headline_en,
+          upsell_reason_vi = excluded.upsell_reason_vi,
+          upsell_reason_en = excluded.upsell_reason_en,
+          sort_order = excluded.sort_order,
+          published = excluded.published
+      `);
+      for (const h of t.brewing_handbook_articles) {
+        upsertHb.run(
+          h.slug, h.topic || 'phin', h.topic_vi || '', h.topic_en || '', h.title_vi || '', h.title_en || '',
+          h.excerpt_vi || '', h.excerpt_en || '', h.read_minutes || 4, h.cover_image_key || 'journal_phin_ritual',
+          h.spec_json || '{}', h.intro_vi_json || '[]', h.intro_en_json || '[]',
+          h.steps_vi_json || '[]', h.steps_en_json || '[]', h.barista_tip_vi || '', h.barista_tip_en || '',
+          h.primary_product_slug || '', h.secondary_product_slug || '', h.upsell_headline_vi || '', h.upsell_headline_en || '',
+          h.upsell_reason_vi || '', h.upsell_reason_en || '', h.sort_order || 0, h.cms_edited || 0, h.published ?? 1
         );
       }
     }

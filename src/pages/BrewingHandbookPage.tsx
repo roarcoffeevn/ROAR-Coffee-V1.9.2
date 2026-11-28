@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookOpen, Clock, Coffee, Droplets, Search, ShoppingBag, Sparkles, Thermometer } from 'lucide-react';
+import { LiveBrewTimer } from '../components/LiveBrewTimer';
 import { MediaImage } from '../components/MediaImage';
 import { MyTastingNotebook } from '../components/MyTastingNotebook';
 import { useI18n } from '../i18n/I18nContext';
@@ -250,6 +251,19 @@ export const BrewingHandbookPage: React.FC = () => {
                 </p>
               </div>
             </div>
+
+            {/* Interactive Live Brew Timer matched to this guide */}
+            <LiveBrewTimer
+              defaultPreset={
+                selectedArticle.slug.includes('cold-brew') || selectedArticle.slug.includes('u-lanh')
+                  ? 'coldbrew'
+                  : selectedArticle.topic === 'espresso'
+                    ? 'espresso'
+                    : selectedArticle.topic === 'phin'
+                      ? 'phin'
+                      : 'v60'
+              }
+            />
 
             {/* Prev / Next Navigation */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -615,6 +629,9 @@ export const BrewingHandbookPage: React.FC = () => {
           })}
         </div>
       )}
+
+      {/* Interactive Live Brew Timer */}
+      <LiveBrewTimer defaultPreset="phin" />
 
       {/* Personal Brew & Tasting Diary */}
       <MyTastingNotebook />

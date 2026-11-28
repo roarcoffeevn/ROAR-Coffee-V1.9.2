@@ -27,6 +27,7 @@ import {
 import { useI18n } from '../i18n/I18nContext';
 import { useStore, type Product } from '../context/StoreContext';
 import { MediaImage } from './MediaImage';
+import { formatVndNumber } from '../lib/currencyFormat';
 
 export interface GiftVoucherModalProps {
   isOpen: boolean;
@@ -722,10 +723,10 @@ export const GiftVoucherModal: React.FC<GiftVoucherModalProps> = ({
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-[#202020]/60 dark:text-[#F1EFEA]/60 block">
                   {t('Chọn nhanh mệnh giá', 'Denomination')}
                 </span>
-                <div className="grid grid-cols-4 gap-1.5">
+                <div className="grid grid-cols-2 gap-1.5">
                   {sortedVouchers.map((vp) => {
                     const active = vp.id === selectedProduct.id;
-                    const shortLabel = vp.price_vnd >= 1000000 ? `${vp.price_vnd / 1000000}Tr` : `${vp.price_vnd / 1000}k`;
+                    const formattedLabel = `${formatVndNumber(vp.price_vnd)}₫`;
                     return (
                       <button
                         key={vp.id}
@@ -737,13 +738,13 @@ export const GiftVoucherModal: React.FC<GiftVoucherModalProps> = ({
                           setPointsDiscountVnd(0);
                           setAppliedPoints(0);
                         }}
-                        className={`py-1 px-1.5 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer tabular-nums ${
+                        className={`py-1.5 px-2 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer tabular-nums whitespace-nowrap ${
                           active
                             ? 'bg-[#00552B] text-white border-[#00552B]'
                             : 'bg-white dark:bg-[#16221C] border-[#202020]/15 dark:border-white/15 hover:border-[#00552B]'
                         }`}
                       >
-                        {shortLabel}
+                        {formattedLabel}
                       </button>
                     );
                   })}

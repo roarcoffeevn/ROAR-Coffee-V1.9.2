@@ -1120,9 +1120,16 @@ export const CheckoutPage: React.FC = () => {
 
   useEffect(() => {
     try {
-      const savedNote = window.sessionStorage.getItem('roar_gift_card_note');
-      if (savedNote) {
-        setNotes((prev) => (prev.trim() ? prev : `[Thiệp Quà ROAR]: ${savedNote}`));
+      const savedBoxNote = window.sessionStorage.getItem('roar_gift_box_note');
+      const savedCardNote = window.sessionStorage.getItem('roar_gift_card_note');
+      const mergedNote = [
+        savedBoxNote ? savedBoxNote.trim() : '',
+        savedCardNote ? `[Thiệp Quà ROAR]: ${savedCardNote.trim()}` : '',
+      ]
+        .filter(Boolean)
+        .join(' | ');
+      if (mergedNote) {
+        setNotes((prev) => (prev.trim() ? prev : mergedNote));
       }
     } catch {
       // ignore storage access issues
@@ -1276,6 +1283,7 @@ export const CheckoutPage: React.FC = () => {
         setPendingVoucherCode('');
         clearCart();
         try {
+          window.sessionStorage.removeItem('roar_gift_box_note');
           window.sessionStorage.removeItem('roar_gift_card_note');
           window.sessionStorage.removeItem('roar_use_points_discount');
         } catch {

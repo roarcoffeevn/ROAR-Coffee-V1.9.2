@@ -2270,6 +2270,12 @@ function seedInitialData(): void {
         h.upsellReasonEn,
         idx + 1
       );
+    } else if (!existing.cms_edited) {
+      db.prepare(`
+        UPDATE brewing_handbook_articles
+        SET cover_image_key = ?
+        WHERE id = ? AND cover_image_key LIKE '/assets/roasted-%'
+      `).run(h.coverImageKey, existing.id);
     }
   }
 }
@@ -4375,6 +4381,101 @@ function runIncrementalMigrations(): void {
       'Áp dụng 1 lần cho đơn hàng đầu tiên từ 200.000₫ của thành viên mới đăng ký qua mã giới thiệu.',
       'Valid once on the first order from 200,000 VND for new members registered via a referral code.'
     );
+  }
+
+  // 18b. Seed Viral Referral Milestone & Co-op Boost Vouchers (idempotent)
+  const viralVouchers = [
+    {
+      code: 'ROARBOOST100',
+      titleVi: 'Rương Tiếp Sức 3 Bạn — Giảm 100.000₫',
+      titleEn: '3-Friend Co-op Boost — 100,000 VND OFF',
+      descVi: 'Mở khóa khi nhờ 3 người bạn bấm tiếp sức tại Trung tâm Cộng đồng ROAR (áp dụng đơn từ 350.000₫).',
+      descEn: 'Unlocked when 3 friends boost your chest in ROAR Community Hub (orders from 350,000 VND).',
+      discountType: 'fixed',
+      discountValue: 100000,
+      maxDiscount: 100000,
+      minOrderValue: 350000,
+      termsVi: 'Áp dụng cho đơn hàng từ 350.000₫. Mỗi tài khoản dùng 1 lần/chiến dịch.',
+      termsEn: 'Valid on orders from 350,000 VND.',
+    },
+    {
+      code: 'ROARFRIEND30K',
+      titleVi: 'Quà Cảm Ơn Bạn Tiếp Sức — Giảm 30.000₫',
+      titleEn: 'Friend Boost Thank-You — 30,000 VND OFF',
+      descVi: 'Tặng ngay cho bạn bè đã bấm tiếp sức mở rương cùng thành viên ROAR (đơn từ 150.000₫).',
+      descEn: 'Thank-you reward for boosting a friend’s ROAR chest (orders from 150,000 VND).',
+      discountType: 'fixed',
+      discountValue: 30000,
+      maxDiscount: 30000,
+      minOrderValue: 150000,
+      termsVi: 'Áp dụng cho đơn hàng từ 150.000₫.',
+      termsEn: 'Valid on orders from 150,000 VND.',
+    },
+    {
+      code: 'ROARREF100',
+      titleVi: 'Mốc Mời 1 Bạn Thành Công — Giảm 25.000₫',
+      titleEn: 'Referral Milestone 1 Friend — 25,000 VND OFF',
+      descVi: 'Quà chúc mừng hoàn thành mốc mời 1 bạn đầu tiên trên Thanh Mốc ROAR.',
+      descEn: 'Celebration reward for inviting your first friend on the ROAR Referral Ladder.',
+      discountType: 'fixed',
+      discountValue: 25000,
+      maxDiscount: 25000,
+      minOrderValue: 150000,
+      termsVi: 'Áp dụng cho đơn hàng từ 150.000₫.',
+      termsEn: 'Valid on orders from 150,000 VND.',
+    },
+    {
+      code: 'ROARFREESHIP30',
+      titleVi: 'Mốc Mời 5 Bạn — Miễn Phí Vận Chuyển',
+      titleEn: 'Referral Milestone 5 Friends — Free Shipping',
+      descVi: 'Miễn phí vận chuyển toàn quốc dành cho thành viên đạt mốc mời 5 bạn.',
+      descEn: 'Nationwide free shipping unlocked at 5 invited friends.',
+      discountType: 'free_shipping',
+      discountValue: 35000,
+      maxDiscount: 50000,
+      minOrderValue: 100000,
+      termsVi: 'Miễn phí giao hàng cho đơn từ 100.000₫.',
+      termsEn: 'Free shipping on orders from 100,000 VND.',
+    },
+    {
+      code: 'ROARFREE250',
+      titleVi: 'Mốc Mời 10 Bạn — Tặng Gói 250g Specialty (Giảm 150.000₫)',
+      titleEn: 'Referral Milestone 10 Friends — Free 250g Specialty (150,000 VND OFF)',
+      descVi: 'Ưu đãi đặc quyền đổi miễn phí 1 gói 250g Arabica Cầu Đất hoặc Robusta Honey.',
+      descEn: 'Exclusive 150,000 VND voucher covering a 250g Cau Dat Arabica or Robusta Honey bag.',
+      discountType: 'fixed',
+      discountValue: 150000,
+      maxDiscount: 150000,
+      minOrderValue: 150000,
+      termsVi: 'Áp dụng cho đơn từ 150.000₫ khi đạt mốc 10 bạn bè.',
+      termsEn: 'Valid on orders from 150,000 VND upon reaching 10 invited friends.',
+    },
+  ];
+  const checkViralPromo = db.prepare('SELECT id FROM promotions WHERE code = ?');
+  const insertViralPromo = db.prepare(`
+    INSERT INTO promotions (
+      code, title_vi, title_en, description_vi, description_en,
+      promo_type, discount_type, discount_value, max_discount, min_order_value,
+      eligible_category, start_date, end_date, usage_limit, per_customer_limit,
+      combinable, member_only, min_tier, terms_vi, terms_en, active
+    ) VALUES (?, ?, ?, ?, ?, 'referral', ?, ?, ?, ?, 'all', '2025-01-01', '2028-12-31', 5000, 3, 0, 0, '', ?, ?, 1)
+  `);
+  for (const vp of viralVouchers) {
+    if (!checkViralPromo.get(vp.code)) {
+      insertViralPromo.run(
+        vp.code,
+        vp.titleVi,
+        vp.titleEn,
+        vp.descVi,
+        vp.descEn,
+        vp.discountType,
+        vp.discountValue,
+        vp.maxDiscount,
+        vp.minOrderValue,
+        vp.termsVi,
+        vp.termsEn
+      );
+    }
   }
 
   // 19. Seed live Roast Batches for Traceability Lookup (idempotent)

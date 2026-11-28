@@ -13,6 +13,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { VndInput } from '../VndInput';
 import {
   getDefaultAdditionalGallerySlides,
   normalizeGallerySlides,
@@ -1226,16 +1227,16 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 bg-slate-50 p-3.5 sm:p-4 rounded-xl border border-slate-200">
                   <div>
                     <label className="block font-semibold text-slate-700 mb-1">{t('Giá mặc định (VND)', 'Base Price (VND)')}</label>
-                    <input
-                      type="number"
+                    <VndInput
                       min={0}
+                      suffix="₫"
                       value={priceVnd}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        setPriceVnd(val);
-                        setPriceUsd(calcUsdByVcb(val, effectiveVcbRate));
+                      onValueChange={(val) => {
+                        const num = Math.max(0, Number(val || 0));
+                        setPriceVnd(num);
+                        setPriceUsd(calcUsdByVcb(num, effectiveVcbRate));
                       }}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white font-mono tabular-nums"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white font-mono font-semibold tabular-nums"
                     />
                   </div>
                   <div>
@@ -1358,17 +1359,17 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                                 />
                               </td>
                               <td className="p-2 text-right">
-                                <input
-                                  type="number"
+                                <VndInput
+                                  min={0}
                                   value={v.priceVnd}
-                                  onChange={(e) => {
-                                    const vnd = Number(e.target.value);
+                                  onValueChange={(val) => {
+                                    const vnd = Math.max(0, Number(val || 0));
                                     updateVariantRow(idx, {
                                       priceVnd: vnd,
                                       priceUsd: calcUsdByVcb(vnd, effectiveVcbRate),
                                     });
                                   }}
-                                  className="w-28 sm:w-32 text-right border border-slate-200 rounded px-2.5 py-1.5 font-mono tabular-nums"
+                                  className="w-32 sm:w-36 text-right border border-slate-200 rounded px-2.5 py-1.5 font-mono font-semibold tabular-nums"
                                 />
                               </td>
                               <td className="p-2 text-right">
@@ -1467,19 +1468,17 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                                 {tier.maxKg === null ? `≥ ${tier.minKg} kg` : `${tier.minKg} – ${tier.maxKg} kg`}
                               </td>
                               <td className="p-2 text-right">
-                                <input
-                                  type="number"
+                                <VndInput
                                   min={0}
-                                  step={1000}
                                   value={tier.priceVnd}
-                                  onChange={(e) => {
-                                    const vnd = Math.max(0, Number(e.target.value));
+                                  onValueChange={(val) => {
+                                    const vnd = Math.max(0, Number(val || 0));
                                     updatePricingTierRow(idx, {
                                       priceVnd: vnd,
                                       priceUsd: calcUsdByVcb(vnd, effectiveVcbRate),
                                     });
                                   }}
-                                  className="w-32 text-right border border-slate-200 rounded px-2.5 py-1.5 font-mono tabular-nums font-semibold"
+                                  className="w-36 text-right border border-slate-200 rounded px-2.5 py-1.5 font-mono tabular-nums font-semibold"
                                 />
                               </td>
                               <td className="p-2 text-right">

@@ -13,6 +13,9 @@ import { MediaImage } from '../components/MediaImage';
 import { getPromoVoucherImage } from '../lib/media';
 import { getTierDisplayName, normalizeMembershipTierName } from '../lib/membershipTiers';
 import { printOrderInvoice } from '../lib/printDocuments';
+import { VndInput } from '../components/VndInput';
+import { ReferralMilestonePanel } from '../components/ReferralMilestonePanel';
+import { formatVndNumber } from '../lib/currencyFormat';
 import {
   detectDefaultDeviceLabel,
   isBiometricSupported,
@@ -1216,6 +1219,8 @@ export const AccountPage: React.FC = () => {
             </div>
           </div>
 
+          <ReferralMilestonePanel invitedCount={Number(referralHub?.totalInvited || 0)} />
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-7 bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 space-y-4">
               <div className="flex items-center justify-between">
@@ -1820,25 +1825,47 @@ export const AccountPage: React.FC = () => {
                 e.preventDefault();
                 openTopupQr(Number(customTopup));
               }}
-              className="pt-3 border-t border-[#202020]/10 dark:border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
+              className="pt-3 border-t border-[#202020]/10 dark:border-white/10 space-y-2.5"
             >
-              <input
-                type="number"
-                min={50000}
-                step={50000}
-                value={customTopup}
-                onChange={(e) => setCustomTopup(e.target.value)}
-                placeholder={t('Nhập số tiền nạp khác (tối thiểu 50.000₫)', 'Enter custom amount (min 50,000 VND)')}
-                className="flex-1 px-3.5 py-2.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs font-mono"
-              />
-              <button
-                type="submit"
-                disabled={topupLoading}
-                className="px-5 py-2.5 rounded-lg bg-[#C6A667] hover:bg-[#b59454] text-[#111111] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                <QrCode className="w-3.5 h-3.5" />
-                <span>{t('Tạo mã QR nạp Ví', 'Generate Top-up QR')}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-medium text-[#202020]/65 dark:text-[#F1EFEA]/65 mr-1">
+                  {t('Chọn nhanh:', 'Quick pick:')}
+                </span>
+                {[100000, 200000, 500000, 1000000, 2000000, 5000000].map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => setCustomTopup(String(amt))}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold border transition-colors cursor-pointer tabular-nums ${
+                      Number(customTopup) === amt
+                        ? 'bg-[#00552B] text-white border-[#00552B]'
+                        : 'bg-[#F8F5EF] dark:bg-[#0E1512] border-[#202020]/15 dark:border-white/15 hover:border-[#00552B] text-[#202020] dark:text-[#F1EFEA]'
+                    }`}
+                  >
+                    {formatVndNumber(amt)}₫
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <VndInput
+                  min={50000}
+                  value={customTopup}
+                  onValueChange={(val) => setCustomTopup(val === null ? '' : String(val))}
+                  allowEmpty
+                  suffix="₫"
+                  wrapperClassName="flex-1"
+                  placeholder={t('Nhập số tiền nạp khác (tối thiểu 50.000₫)', 'Enter custom amount (min 50.000 VND)')}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs font-mono font-semibold tabular-nums"
+                />
+                <button
+                  type="submit"
+                  disabled={topupLoading}
+                  className="px-5 py-2.5 rounded-lg bg-[#C6A667] hover:bg-[#b59454] text-[#111111] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  <span>{t('Tạo mã QR nạp Ví', 'Generate Top-up QR')}</span>
+                </button>
+              </div>
             </form>
           </div>
 

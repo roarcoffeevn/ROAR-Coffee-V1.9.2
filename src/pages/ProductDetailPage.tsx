@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Expand, Flame, Gamepad2, Gift, Heart, HelpCircle, Link2, RefreshCw, Share2, ShieldAlert, ShoppingBag, Star, Tag, X } from 'lucide-react';
 import { B2BInquiryModal } from '../components/B2BInquiryModal';
 import { CafeMarginCalculator } from '../components/CafeMarginCalculator';
+import { CoffeeCompareButton } from '../components/CoffeeCompareBar';
 import { GiftVoucherModal } from '../components/GiftVoucherModal';
 import { RecentlyViewedStrip, recordRecentlyViewed } from '../components/RecentlyViewedStrip';
 import { MediaImage } from '../components/MediaImage';
@@ -72,6 +73,7 @@ export const ProductDetailPage: React.FC = () => {
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [linkCopied, setLinkCopied] = useState(false);
   const [showStickyBuy, setShowStickyBuy] = useState(false);
+  const buyBoxRef = useRef<HTMLDivElement | null>(null);
   const [journalArticles, setJournalArticles] = useState<any[]>([]);
 
   useEffect(() => {
@@ -115,11 +117,23 @@ export const ProductDetailPage: React.FC = () => {
   };
 
   useEffect(() => {
-    const onScroll = () => setShowStickyBuy(window.scrollY > 460);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    const checkSticky = () => {
+      if (buyBoxRef.current) {
+        const rect = buyBoxRef.current.getBoundingClientRect();
+        // Show floating purchase bar once hero buy box bottom passes near top or user scrolls down into details
+        setShowStickyBuy(rect.bottom < 120 || window.scrollY > 420);
+      } else {
+        setShowStickyBuy(window.scrollY > 360);
+      }
+    };
+    window.addEventListener('scroll', checkSticky, { passive: true });
+    window.addEventListener('resize', checkSticky, { passive: true });
+    checkSticky();
+    return () => {
+      window.removeEventListener('scroll', checkSticky);
+      window.removeEventListener('resize', checkSticky);
+    };
+  }, [product?.id]);
 
   useEffect(() => {
     fetchProduct();
@@ -404,7 +418,7 @@ export const ProductDetailPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-[1280px] mx-auto px-6 py-10 space-y-14">
+    <div className="max-w-[1280px] mx-auto px-6 pt-10 pb-28 space-y-14">
       <Link
         to={localePath(
           isGreen
@@ -558,7 +572,10 @@ export const ProductDetailPage: React.FC = () => {
               )}
             </div>
 
-        <div className="lg:col-span-6 bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-8 space-y-6">
+        <div
+          ref={buyBoxRef}
+          className="lg:col-span-6 bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-8 space-y-6"
+        >
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#00552B] dark:text-[#C6A667] font-mono">
               <span>
@@ -568,14 +585,17 @@ export const ProductDetailPage: React.FC = () => {
                 {' · '}
                 {localizeCoffeeType(product.coffee_type, lang)}
               </span>
-              <button
-                type="button"
-                onClick={() => toggleWishlist(product.slug)}
-                className="inline-flex items-center gap-1 text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
-              >
-                <Heart className={`w-4 h-4 ${wished ? 'fill-[#00552B] dark:fill-[#C6A667] text-[#00552B] dark:text-[#C6A667]' : ''}`} />
-                <span>{wished ? t('Đã lưu', 'Saved') : t('Lưu lại', 'Wishlist')}</span>
-              </button>
+              <div className="flex items-center gap-2.5 shrink-0">
+                <CoffeeCompareButton product={product} compact />
+                <button
+                  type="button"
+                  onClick={() => toggleWishlist(product.slug)}
+                  className="inline-flex items-center gap-1 text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
+                >
+                  <Heart className={`w-4 h-4 ${wished ? 'fill-[#00552B] dark:fill-[#C6A667] text-[#00552B] dark:text-[#C6A667]' : ''}`} />
+                  <span>{wished ? t('Đã lưu', 'Saved') : t('Lưu lại', 'Wishlist')}</span>
+                </button>
+              </div>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#202020] dark:text-[#F1EFEA]">
               {lang === 'vi' ? product.name_vi : product.name_en}
@@ -1671,36 +1691,136 @@ export const ProductDetailPage: React.FC = () => {
         onClose={() => setGiftModalOpen(false)}
       />
 
-      {/* Mobile Sticky Bottom Buy Bar (sits cleanly above MobileBottomNav) */}
-      {showStickyBuy && !cartOpen && !isGreen && (
-        <div className="lg:hidden fixed bottom-[56px] inset-x-0 z-30 h-[52px] bg-white/95 dark:bg-[#131F19]/95 backdrop-blur-md border-t border-[#202020]/12 dark:border-[#C6A667]/25 px-4 flex items-center justify-between gap-2.5 shadow-lg">
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold text-[#202020] dark:text-[#F1EFEA] truncate">
-              {lang === 'vi' ? product.name_vi : product.name_en}
-            </p>
-            <p className="text-xs font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums truncate">
-              {formatPrice(effectiveUnitVnd * quantity, effectiveUnitUsd * quantity)}{' '}
-              <span className="font-normal opacity-70">
-                · {hasVolumeTiers ? `${quantity} kg` : localizeVariantLabel(activeVariant.label, lang)}
-              </span>
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleAdd(false)}
-              className="px-3 py-1.5 rounded-lg border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-            >
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span>{t('+ Giỏ', '+ Cart')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleAdd(true)}
-              className="px-3.5 py-1.5 rounded-lg bg-[#00552B] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
-            >
-              {t('Mua ngay', 'Buy Now')}
-            </button>
+      {/* Floating Sticky Bottom Buy Bar — Desktop & Mobile (stimulates purchase while scrolling details) */}
+      {showStickyBuy && !cartOpen && !giftModalOpen && !b2bOpen && !lightboxOpen && (
+        <div
+          role="region"
+          aria-label={t('Thanh mua nhanh sản phẩm', 'Quick purchase bar')}
+          className="fixed bottom-[56px] lg:bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#131F19]/95 backdrop-blur-md border-t border-[#00552B]/20 dark:border-[#C6A667]/30 shadow-[0_-8px_28px_rgba(0,0,0,0.12)]"
+        >
+          <div className="max-w-[1280px] mx-auto px-3 sm:px-6 h-[58px] lg:h-[68px] flex items-center justify-between gap-2.5 sm:gap-4">
+            {/* Product Summary */}
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+              <div className="hidden sm:block w-11 h-11 rounded-lg overflow-hidden border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512] shrink-0">
+                <MediaImage
+                  imageKey={product.image_key}
+                  alt={lang === 'vi' ? product.name_vi : product.name_en}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] sm:text-sm font-bold text-[#202020] dark:text-[#F1EFEA] truncate">
+                  {lang === 'vi' ? product.name_vi : product.name_en}
+                </p>
+                <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm truncate">
+                  <span className="font-mono font-extrabold text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                    {isGreen
+                      ? t('Giá sỉ theo lô B2B', 'B2B Lot Pricing')
+                      : formatPrice(effectiveUnitVnd * quantity, effectiveUnitUsd * quantity)}
+                  </span>
+                  {!isGreen && (
+                    <span className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 truncate">
+                      · {hasVolumeTiers ? `${quantity} kg` : localizeVariantLabel(activeVariant.label, lang)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Right Controls: Stepper (Desktop) + Conversion CTAs */}
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+              {!isGreen && !isGiftVoucher && (
+                <div className="hidden md:flex items-center border border-[#202020]/15 dark:border-white/15 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    aria-label={t('Giảm số lượng', 'Decrease quantity')}
+                    className="px-2.5 py-1.5 text-sm font-bold hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
+                  >
+                    −
+                  </button>
+                  <span className="w-8 text-center text-xs font-mono font-bold tabular-nums">
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => q + 1)}
+                    aria-label={t('Tăng số lượng', 'Increase quantity')}
+                    className="px-2.5 py-1.5 text-sm font-bold hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+              )}
+
+              {isGreen ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setB2bType('sample_request');
+                      setB2bOpen(true);
+                    }}
+                    className="px-3 sm:px-4 py-2 rounded-lg border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold cursor-pointer whitespace-nowrap hover:bg-[#00552B]/5"
+                  >
+                    {t('Mẫu thử', 'Sample')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setB2bType('green_quotation');
+                      setB2bOpen(true);
+                    }}
+                    className="px-3.5 sm:px-5 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap shadow-sm"
+                  >
+                    {t('Nhận báo giá sỉ', 'Request Quote')}
+                  </button>
+                </>
+              ) : isGiftVoucher ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGiftModalMode('self');
+                      setGiftModalOpen(true);
+                    }}
+                    className="px-3 sm:px-4 py-2 rounded-lg border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold cursor-pointer whitespace-nowrap hover:bg-[#00552B]/5"
+                  >
+                    {t('Mua dùng', 'For Me')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGiftModalMode('gift');
+                      setGiftModalOpen(true);
+                    }}
+                    className="px-3.5 sm:px-5 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm"
+                  >
+                    <Gift className="w-3.5 h-3.5" />
+                    <span>{t('Gửi tặng ngay', 'Send Gift Now')}</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleAdd(false)}
+                    className="px-3 sm:px-4 py-2 rounded-lg border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap hover:bg-[#00552B]/5 transition-colors"
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <span className="sm:hidden">{t('+ Giỏ', '+ Cart')}</span>
+                    <span className="hidden sm:inline">{t('Thêm vào giỏ', 'Add to Cart')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAdd(true)}
+                    className="px-4 sm:px-6 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap shadow-sm transition-colors"
+                  >
+                    {t('Mua ngay', 'Buy Now')}
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}

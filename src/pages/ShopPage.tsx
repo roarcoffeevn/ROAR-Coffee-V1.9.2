@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Eye, Gamepad2, Gift, Heart, Printer, Scale, Search, Tag, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Compass, Eye, Gamepad2, Gift, Heart, Printer, Scale, Search, Sparkles, Tag, X } from 'lucide-react';
 import { GiftVoucherModal } from '../components/GiftVoucherModal';
 import { MediaImage } from '../components/MediaImage';
 import { RecentlyViewedStrip } from '../components/RecentlyViewedStrip';
@@ -8,6 +8,7 @@ import { ScrollReveal } from '../components/ScrollReveal';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { parseCategoryBanners } from '../lib/categoryBanners';
+import { useCompareProducts } from '../lib/compareStore';
 import { localizeCoffeeType } from '../lib/i18nHelpers';
 import { getTierPriceRange, resolveVolumeTier } from '../lib/pricing';
 import { printB2BQuoteSheet } from '../lib/printDocuments';
@@ -36,27 +37,19 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
   const [giftModalProduct, setGiftModalProduct] = useState<Product | null>(null);
   const [giftModalMode, setGiftModalMode] = useState<'self' | 'gift'>('gift');
   const [catBannerIdx, setCatBannerIdx] = useState(0);
-  const [compareSlugs, setCompareSlugs] = useState<string[]>([]);
-  const [compareModalOpen, setCompareModalOpen] = useState(false);
+  const { isCompared, toggle: toggleCompareItem } = useCompareProducts();
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [qvVariantIdx, setQvVariantIdx] = useState(0);
   const [qvQty, setQvQty] = useState(1);
 
-  const toggleCompare = (slug: string) => {
-    setCompareSlugs((prev) => {
-      if (prev.includes(slug)) return prev.filter((s) => s !== slug);
-      if (prev.length >= 3) {
-        showToast(t('Chỉ so sánh tối đa 3 sản phẩm cùng lúc', 'Compare up to 3 products at once'));
-        return prev;
-      }
-      return [...prev, slug];
-    });
+  const handleToggleCompare = (product: Product) => {
+    const res = toggleCompareItem(product);
+    if (res.full) {
+      showToast(t('Chỉ so sánh tối đa 3 sản phẩm cùng lúc', 'Compare up to 3 products at once'));
+    } else if (res.added) {
+      showToast(t('Đã thêm vào bảng so sánh cà phê', 'Added to coffee comparison'));
+    }
   };
-
-  const compareProducts = useMemo(
-    () => products.filter((p) => compareSlugs.includes(p.slug)),
-    [products, compareSlugs]
-  );
 
   const matchingCategoryBanners = useMemo(
     () =>
@@ -170,6 +163,22 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
           )}
 
           <Link
+            to={localePath('/coffee-lab?tab=quiz')}
+            className="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 border border-[#00552B]/25 dark:border-[#C6A667]/30 bg-white dark:bg-[#16221C] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold rounded hover:border-[#00552B] dark:hover:border-[#C6A667] transition-colors whitespace-nowrap"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>{t('Tìm gu 30s', '30s Taste Quiz')}</span>
+          </Link>
+
+          <Link
+            to={localePath('/coffee-lab?tab=wheel')}
+            className="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA] text-xs font-semibold rounded hover:border-[#00552B] dark:hover:border-[#C6A667] transition-colors whitespace-nowrap"
+          >
+            <Compass className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+            <span>{t('Bánh xe hương vị', 'Flavor Wheel')}</span>
+          </Link>
+
+          <Link
             to={localePath('/coffee/green-beans')}
             className="px-3 sm:px-4 py-1.5 sm:py-2 bg-[#003D25] text-[#C6A667] text-[11px] sm:text-xs font-semibold rounded hover:bg-[#00552B] transition-colors whitespace-nowrap"
           >
@@ -180,8 +189,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
       </ScrollReveal>
 
       {/* Filters Bar */}
-      <div className="flex flex-col lg:flex-row gap-2.5 sm:gap-4 items-stretch lg:items-center justify-between">
-        <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 rounded-lg overflow-x-auto no-scrollbar lg:flex-wrap">
+      <div className="flex flex-col lg:flex-row gap-2 sm:gap-2.5 items-stretch lg:items-center justify-between">
+        <div className="flex items-center flex-nowrap gap-0.5 p-1 bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 rounded-lg overflow-x-auto no-scrollbar min-w-0">
           {[
             { id: 'all', vi: 'Tất cả', en: 'All', to: '/shop' },
             { id: 'roasted', vi: 'Cà phê Rang Xay', en: 'Roasted Coffee', to: '/coffee/roasted' },
@@ -198,7 +207,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                 setCategory(tab.id);
                 navigate(localePath(tab.to));
               }}
-              className={`px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-2 sm:px-2.5 py-1.5 text-[11px] xl:text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 category === tab.id ? 'bg-[#00552B] text-white' : 'text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:text-[#202020] dark:hover:text-white'
               }`}
             >
@@ -207,13 +216,13 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
           ))}
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 shrink-0">
           {category !== 'green_bean' && (
             <select
               value={mascotFilter}
               onChange={(e) => setMascotFilter(e.target.value)}
               aria-label={t('Lọc theo cá tính', 'Filter by personality')}
-              className="bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded-lg px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-[#202020] dark:text-[#F1EFEA] max-w-[140px] sm:max-w-none shrink-0"
+              className="bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] xl:text-xs text-[#202020] dark:text-[#F1EFEA] w-[134px] xl:w-[144px] shrink-0"
             >
               <option value="">{t('Tất cả Cá tính', 'All Personalities')}</option>
               <option value="tiger">{t('Hổ (Vị đậm bản lĩnh)', 'Tiger (Bold)')}</option>
@@ -224,14 +233,14 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
             </select>
           )}
 
-          <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
-            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#202020]/45 dark:text-[#F1EFEA]/45 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative flex-1 min-w-0 lg:flex-none lg:w-[185px] xl:w-[215px]">
+            <Search className="w-3.5 h-3.5 text-[#202020]/45 dark:text-[#F1EFEA]/45 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('Tìm tên sản phẩm, mã SKU...', 'Search product or SKU...')}
-              className="w-full bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded-lg pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 text-xs text-[#202020] dark:text-[#F1EFEA] focus:outline-none focus:border-[#00552B] dark:focus:border-[#C6A667]"
+              className="w-full bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded-lg pl-8 pr-2.5 py-1.5 text-[11px] xl:text-xs text-[#202020] dark:text-[#F1EFEA] focus:outline-none focus:border-[#00552B] dark:focus:border-[#C6A667]"
             />
           </div>
         </div>
@@ -565,11 +574,11 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                         </button>
                         <button
                           type="button"
-                          onClick={() => toggleCompare(p.slug)}
+                          onClick={() => handleToggleCompare(p)}
                           aria-label={t('So sánh sản phẩm', 'Compare product')}
                           title={t('So sánh (tối đa 3)', 'Compare (up to 3)')}
                           className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer shadow-sm transition-colors ${
-                            compareSlugs.includes(p.slug)
+                            isCompared(p.slug)
                               ? 'bg-[#00552B] text-white'
                               : 'bg-white/90 dark:bg-[#16221C]/90 text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667]'
                           }`}
@@ -904,170 +913,6 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
         );
       })()}
       <RecentlyViewedStrip />
-
-      {/* Floating Compare Dock */}
-      {compareProducts.length > 0 && (
-        <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-white dark:bg-[#16221C] border-2 border-[#00552B] dark:border-[#C6A667] rounded-2xl shadow-xl px-4 py-2.5 flex items-center gap-3 max-w-[94vw]">
-          <Scale className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {compareProducts.map((cp) => (
-              <span
-                key={cp.slug}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#F8F5EF] dark:bg-[#0E1512] text-[11px] font-semibold whitespace-nowrap"
-              >
-                <span className="max-w-[90px] truncate">{lang === 'vi' ? cp.name_vi : cp.name_en}</span>
-                <button
-                  type="button"
-                  onClick={() => toggleCompare(cp.slug)}
-                  className="text-[#202020]/50 hover:text-red-500 cursor-pointer"
-                  aria-label="Remove compare item"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            ))}
-          </div>
-          <button
-            type="button"
-            disabled={compareProducts.length < 2}
-            onClick={() => setCompareModalOpen(true)}
-            className="px-3 py-1.5 rounded-lg bg-[#00552B] hover:bg-[#003D25] disabled:opacity-45 text-white text-xs font-bold whitespace-nowrap cursor-pointer"
-          >
-            {t(`So sánh (${compareProducts.length})`, `Compare (${compareProducts.length})`)}
-          </button>
-          <button
-            type="button"
-            onClick={() => setCompareSlugs([])}
-            className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60 hover:underline whitespace-nowrap cursor-pointer"
-          >
-            {t('Xóa', 'Clear')}
-          </button>
-        </div>
-      )}
-
-      {/* Side-by-Side Comparison Modal */}
-      {compareModalOpen && compareProducts.length >= 2 && (
-        <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4" onClick={() => setCompareModalOpen(false)}>
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/15 dark:border-white/15 max-w-4xl w-full max-h-[88vh] overflow-y-auto p-5 sm:p-7 space-y-5 shadow-2xl"
-          >
-            <div className="flex items-center justify-between gap-3 border-b border-[#202020]/10 dark:border-white/10 pb-3">
-              <h3 className="text-lg font-bold text-[#202020] dark:text-[#F1EFEA] flex items-center gap-2">
-                <Scale className="w-5 h-5 text-[#00552B] dark:text-[#C6A667]" />
-                <span>{t('So Sánh Hương Vị & Thông Số Cà Phê', 'Side-by-Side Coffee Comparison')}</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setCompareModalOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-[#F8F5EF] dark:hover:bg-white/10 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[#202020]/10 dark:border-white/10">
-                    <th className="py-2 pr-4 font-semibold text-[#202020]/60 dark:text-[#F1EFEA]/60 w-36">
-                      {t('Tiêu chí', 'Attribute')}
-                    </th>
-                    {compareProducts.map((cp) => (
-                      <th key={cp.slug} className="py-2 px-3 min-w-[180px] align-top">
-                        <Link
-                          to={localePath(`/product/${cp.slug}`)}
-                          onClick={() => setCompareModalOpen(false)}
-                          className="block space-y-2 group"
-                        >
-                          <div className="w-20 aspect-[4/5] rounded-lg overflow-hidden bg-[#F8F5EF]">
-                            <MediaImage imageKey={cp.image_key} alt={cp.name_vi} className="w-full h-full object-cover" />
-                          </div>
-                          <span className="font-bold text-sm text-[#202020] dark:text-[#F1EFEA] group-hover:text-[#00552B] block">
-                            {lang === 'vi' ? cp.name_vi : cp.name_en}
-                          </span>
-                        </Link>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#202020]/8 dark:divide-white/10">
-                  <tr>
-                    <td className="py-3 pr-4 font-semibold opacity-70">{t('Giá từ', 'Price')}</td>
-                    {compareProducts.map((cp) => (
-                      <td key={cp.slug} className="py-3 px-3 font-mono font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums">
-                        {formatPrice(cp.variants?.[0]?.priceVnd || cp.price_vnd, cp.variants?.[0]?.priceUsd || cp.price_usd)}
-                        {cp.category === 'roasted_beans' || cp.category === 'green_bean' ? '/kg' : ''}
-                      </td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <td className="py-3 pr-4 font-semibold opacity-70">{t('Dòng hạt', 'Coffee Type')}</td>
-                    {compareProducts.map((cp) => (
-                      <td key={cp.slug} className="py-3 px-3">{localizeCoffeeType(cp.coffee_type, lang)}</td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <td className="py-3 pr-4 font-semibold opacity-70">{t('Vùng nguyên liệu', 'Origin')}</td>
-                    {compareProducts.map((cp) => (
-                      <td key={cp.slug} className="py-3 px-3">{cp.origin_region || 'Tây Nguyên'}</td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <td className="py-3 pr-4 font-semibold opacity-70">{t('Hồ sơ rang', 'Roast Profile')}</td>
-                    {compareProducts.map((cp) => (
-                      <td key={cp.slug} className="py-3 px-3">{lang === 'vi' ? cp.roast_profile_vi : cp.roast_profile_en}</td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <td className="py-3 pr-4 font-semibold opacity-70">{t('Chế biến', 'Process')}</td>
-                    {compareProducts.map((cp) => (
-                      <td key={cp.slug} className="py-3 px-3">{cp.processing_method || 'CBU / Natural'}</td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <td className="py-3 pr-4 font-semibold opacity-70">{t('Cách pha hợp', 'Brew Methods')}</td>
-                    {compareProducts.map((cp) => (
-                      <td key={cp.slug} className="py-3 px-3">
-                        {(cp.brewing_methods || []).length > 0 ? cp.brewing_methods.join(', ') : t('Đa dụng', 'Versatile')}
-                      </td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <td className="py-3 pr-4 font-semibold opacity-70">{t('Hành động', 'Action')}</td>
-                    {compareProducts.map((cp) => (
-                      <td key={cp.slug} className="py-3 px-3">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const v = cp.variants?.[0];
-                            addToCart({
-                              productId: cp.id,
-                              slug: cp.slug,
-                              sku: cp.sku,
-                              nameVi: cp.name_vi,
-                              nameEn: cp.name_en,
-                              variantLabel: v?.label || 'Standard',
-                              unitPriceVnd: v?.priceVnd || cp.price_vnd,
-                              unitPriceUsd: v?.priceUsd || cp.price_usd,
-                              quantity: 1,
-                              imageKey: cp.image_key,
-                            });
-                            showToast(t(`Đã thêm ${cp.name_vi}`, `Added ${cp.name_en}`));
-                          }}
-                          className="px-3 py-1.5 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white font-semibold cursor-pointer"
-                        >
-                          {t('+ Thêm vào giỏ', '+ Add to Cart')}
-                        </button>
-                      </td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Quick View Modal */}
       {quickViewProduct && (

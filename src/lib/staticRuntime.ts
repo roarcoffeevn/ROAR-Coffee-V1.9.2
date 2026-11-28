@@ -53,6 +53,8 @@ interface StaticRuntimeState {
   gameClaims?: any[];
   generatedPromos?: any[];
   checkinSchedule?: CheckinScheduleDay[];
+  inventoryLogs?: any[];
+  subscriptions?: any[];
 }
 
 function getDefaultUsers(): StaticUserRecord[] {
@@ -287,6 +289,8 @@ function readState(): StaticRuntimeState {
         gameClaims: Array.isArray(parsed.gameClaims) ? parsed.gameClaims : [],
         generatedPromos: Array.isArray(parsed.generatedPromos) ? parsed.generatedPromos : [],
         checkinSchedule: Array.isArray(parsed.checkinSchedule) ? parsed.checkinSchedule : undefined,
+        inventoryLogs: Array.isArray(parsed.inventoryLogs) ? parsed.inventoryLogs : [],
+        subscriptions: Array.isArray(parsed.subscriptions) ? parsed.subscriptions : [],
       };
     }
   } catch {
@@ -306,6 +310,8 @@ function readState(): StaticRuntimeState {
     gamePlays: [],
     gameClaims: [],
     generatedPromos: [],
+    inventoryLogs: [],
+    subscriptions: [],
   };
 }
 
@@ -1553,6 +1559,151 @@ export async function handleStaticApiFallback(
       writeState(state);
       return jsonResponse({ ok: true });
     }
+    if (pathname === '/api/admin/inventory/overview' && method === 'GET') {
+      const mergedProducts = [...(snap?.tables?.products || []), ...state.createdProducts].map((p: any) => ({
+        ...p,
+        ...(state.productsOverlay[p.id] || {}),
+      }));
+      const soldMap = new Map<number, number>();
+      for (const o of state.orders) {
+        if (o.order_status === 'Cancelled') continue;
+        for (const it of o.items || []) {
+          const pid = Number(it.product_id || 0);
+          if (pid) soldMap.set(pid, (soldMap.get(pid) || 0) + Number(it.quantity || 0));
+        }
+      }
+      let totalUnits = 0;
+      let totalStockValueVnd = 0;
+      let lowStockCount = 0;
+      let outOfStockCount = 0;
+      const items = mergedProducts
+        .map((p: any) => {
+          const qty = Number(p.inventory || 0);
+          const threshold = Number(p.low_stock_threshold || 15);
+          const sold30d = soldMap.get(Number(p.id)) || 0;
+          const dailyRate = sold30d / 30;
+          const daysOfSupply = dailyRate > 0 ? Math.round(qty / dailyRate) : null;
+          totalUnits += qty;
+          totalStockValueVnd += qty * Number(p.price_vnd || 0);
+          if (qty <= 0) outOfStockCount += 1;
+          else if (qty <= threshold) lowStockCount += 1;
+          return {
+            id: p.id,
+            slug: p.slug,
+            sku: p.sku,
+            name_vi: p.name_vi,
+            name_en: p.name_en,
+            category: p.category,
+            price_vnd: Number(p.price_vnd || 0),
+            inventory: qty,
+            low_stock_threshold: threshold,
+            status: p.status || 'active',
+            image_key: p.image_key,
+            sold30d,
+            daysOfSupply,
+            stockState: qty <= 0 ? 'out' : qty <= threshold ? 'low' : 'healthy',
+          };
+        })
+        .sort((a: any, b: any) => a.inventory - b.inventory || a.id - b.id);
+      const logs = [...(state.inventoryLogs || []), ...(snap?.tables?.inventory_logs || [])].slice(0, 80);
+      return jsonResponse({
+        kpis: {
+          totalSkus: items.length,
+          totalUnits,
+          totalStockValueVnd,
+          lowStockCount,
+          outOfStockCount,
+        },
+        items,
+        logs,
+      });
+    }
+    if (pathname === '/api/admin/inventory/adjust' && method === 'POST') {
+      const productId = Number(body.productId);
+      const baseProd = [...(snap?.tables?.products || []), ...state.createdProducts].find((p: any) => Number(p.id) === productId);
+      if (!baseProd) return jsonResponse({ error: 'Không tìm thấy sản phẩm.' }, 404);
+      const curr = { ...baseProd, ...(state.productsOverlay[productId] || {}) };
+      const prevQty = Number(curr.inventory || 0);
+      const nextQty =
+        body.exactQty !== undefined && body.exactQty !== ''
+          ? Math.max(0, Math.round(Number(body.exactQty)))
+          : Math.max(0, prevQty + Math.round(Number(body.delta || 0)));
+      const actualDelta = nextQty - prevQty;
+      const nextThreshold =
+        body.lowStockThreshold !== undefined && body.lowStockThreshold !== ''
+          ? Math.max(1, Math.min(5000, Math.round(Number(body.lowStockThreshold))))
+          : Number(curr.low_stock_threshold || 15);
+      let nextStatus = curr.status || 'active';
+      if (nextQty === 0 && nextStatus === 'active') nextStatus = 'out_of_stock';
+      else if (nextQty > 0 && nextStatus === 'out_of_stock') nextStatus = 'active';
+      state.productsOverlay[productId] = {
+        ...(state.productsOverlay[productId] || {}),
+        inventory: nextQty,
+        low_stock_threshold: nextThreshold,
+        status: nextStatus,
+      };
+      const actor = resolveTokenUser(headers, state);
+      if (actualDelta !== 0 || body.note) {
+        state.inventoryLogs = [
+          {
+            id: Date.now(),
+            product_id: curr.id,
+            sku: curr.sku,
+            product_name: curr.name_vi,
+            delta: actualDelta,
+            previous_qty: prevQty,
+            new_qty: nextQty,
+            reason: String(body.reason || (actualDelta >= 0 ? 'restock' : 'audit_adjust')),
+            note: String(body.note || 'Cập nhật tồn kho từ CMS').trim(),
+            actor_email: actor?.email || 'admin@roarcoffee.vn',
+            created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+          },
+          ...(state.inventoryLogs || []),
+        ].slice(0, 150);
+      }
+      writeState(state);
+      return jsonResponse({ ok: true, inventory: nextQty, low_stock_threshold: nextThreshold, status: nextStatus });
+    }
+    if (pathname === '/api/admin/inventory/bulk-restock' && method === 'POST') {
+      const addQty = Math.max(5, Math.min(2000, Math.round(Number(body.addQty || 50))));
+      const actor = resolveTokenUser(headers, state);
+      const mergedProducts = [...(snap?.tables?.products || []), ...state.createdProducts].map((p: any) => ({
+        ...p,
+        ...(state.productsOverlay[p.id] || {}),
+      }));
+      let restockedSkus = 0;
+      for (const p of mergedProducts) {
+        const prev = Number(p.inventory || 0);
+        const threshold = Number(p.low_stock_threshold || 15);
+        if ((p.status === 'active' || p.status === 'out_of_stock') && prev <= threshold) {
+          const next = prev + addQty;
+          state.productsOverlay[p.id] = {
+            ...(state.productsOverlay[p.id] || {}),
+            inventory: next,
+            status: p.status === 'out_of_stock' ? 'active' : p.status,
+          };
+          state.inventoryLogs = [
+            {
+              id: Date.now() + restockedSkus,
+              product_id: p.id,
+              sku: p.sku,
+              product_name: p.name_vi,
+              delta: addQty,
+              previous_qty: prev,
+              new_qty: next,
+              reason: 'restock',
+              note: `Nhập kho hàng loạt (+${addQty}) cho SKU sắp hết`,
+              actor_email: actor?.email || 'admin@roarcoffee.vn',
+              created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+            },
+            ...(state.inventoryLogs || []),
+          ].slice(0, 150);
+          restockedSkus += 1;
+        }
+      }
+      writeState(state);
+      return jsonResponse({ ok: true, restockedSkus, addedPerSku: addQty });
+    }
     if (pathname === '/api/admin/orders' && method === 'GET') {
       return jsonResponse({ orders: state.orders });
     }
@@ -2718,6 +2869,165 @@ export async function handleStaticApiFallback(
     state.productReviews = reviewsMap;
     writeState(state);
     return jsonResponse({ ok: true, review: entry }, 201);
+  }
+
+  // Smart Combos (Static Snapshot Parity)
+  if (pathname === '/api/combos' && method === 'GET') {
+    const rows = (snap?.tables?.combos || []).filter((r: any) => r.active === 1 || r.active === true);
+    const combos = rows.map((r: any) => ({
+      ...r,
+      productSlugs: (() => {
+        try {
+          const parsed = JSON.parse(r.product_slugs_json || '[]');
+          return Array.isArray(parsed) ? parsed.map(String) : [];
+        } catch {
+          return [];
+        }
+      })(),
+    }));
+    return jsonResponse({ combos });
+  }
+
+  // Roast Batch Traceability Lookup (Static Snapshot Parity)
+  const enrichBatch = (row: any) => {
+    if (!row) return null;
+    const roastDateMs = new Date(`${row.roast_date}T00:00:00Z`).getTime();
+    const ageDays = Number.isFinite(roastDateMs)
+      ? Math.max(0, Math.floor((Date.now() - roastDateMs) / 86400000))
+      : 5;
+    const bestFrom = Number(row.best_from_day || 4);
+    const bestTo = Number(row.best_to_day || 45);
+    let freshnessStatus: 'degassing' | 'peak' | 'good' | 'aged' = 'peak';
+    if (ageDays < bestFrom) freshnessStatus = 'degassing';
+    else if (ageDays <= bestTo) freshnessStatus = 'peak';
+    else if (ageDays <= bestTo + 30) freshnessStatus = 'good';
+    else freshnessStatus = 'aged';
+    let roastCurve: any[] = [];
+    try {
+      roastCurve = JSON.parse(row.roast_curve_json || '[]');
+    } catch {
+      roastCurve = [];
+    }
+    return { ...row, ageDays, freshnessStatus, roastCurve };
+  };
+  if (pathname === '/api/roast-batches' && method === 'GET') {
+    const rows = (snap?.tables?.roast_batches || []).filter((r: any) => r.active !== 0);
+    return jsonResponse({ batches: rows.map(enrichBatch) });
+  }
+  const batchByProdMatch = pathname.match(/^\/api\/roast-batches\/by-product\/([^/]+)$/);
+  if (batchByProdMatch && method === 'GET') {
+    const slug = decodeURIComponent(batchByProdMatch[1]);
+    const row = (snap?.tables?.roast_batches || []).find((r: any) => r.product_slug === slug && r.active !== 0);
+    return jsonResponse({ batch: enrichBatch(row) });
+  }
+  const batchCodeMatch = pathname.match(/^\/api\/roast-batches\/([^/]+)$/);
+  if (batchCodeMatch && method === 'GET') {
+    const q = decodeURIComponent(batchCodeMatch[1]).trim().toUpperCase();
+    const row = (snap?.tables?.roast_batches || []).find(
+      (r: any) => String(r.batch_code || '').toUpperCase() === q || String(r.product_slug || '').toUpperCase() === q
+    );
+    if (!row) return jsonResponse({ error: 'Không tìm thấy mã lô rang này trong hệ thống ROAR COFFEE.' }, 404);
+    return jsonResponse({ batch: enrichBatch(row) });
+  }
+
+  // Coffee Subscriptions (Static localStorage Parity)
+  if (pathname === '/api/subscriptions' && method === 'GET') {
+    const u = resolveTokenUser(headers, state);
+    if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    const list = (state.subscriptions || []).filter((s: any) => s.user_id === u.id);
+    return jsonResponse({ subscriptions: list });
+  }
+  if (pathname === '/api/subscriptions' && method === 'POST') {
+    const u = resolveTokenUser(headers, state);
+    if (!u) return jsonResponse({ error: 'Vui lòng đăng nhập để đăng ký gói giao định kỳ.' }, 401);
+    const prod = (snap?.tables?.products || []).find((p: any) => p.slug === body.productSlug || p.id === Number(body.productId));
+    const discountPct = Number(body.frequencyDays) <= 14 ? 15 : Number(body.frequencyDays) <= 30 ? 12 : 10;
+    const basePrice = Number(body.unitPriceVnd || prod?.price_vnd || 195000);
+    const nextDelivery = new Date(Date.now() + Number(body.frequencyDays || 30) * 86400000).toISOString().slice(0, 10);
+    const created = {
+      id: Date.now(),
+      user_id: u.id,
+      product_id: prod?.id || 1,
+      product_slug: prod?.slug || String(body.productSlug || 'robusta-house-blend'),
+      product_name_vi: prod?.name_vi || String(body.productNameVi || 'ROAR Coffee Subscription'),
+      product_name_en: prod?.name_en || String(body.productNameEn || 'ROAR Coffee Subscription'),
+      image_key: prod?.image_key || 'product_robusta_house',
+      variant_label: String(body.variantLabel || '250g · Whole Bean'),
+      grind_preference: String(body.grindPreference || 'Whole Bean'),
+      quantity: Math.max(1, Number(body.quantity || 1)),
+      frequency_days: Number(body.frequencyDays || 30),
+      discount_pct: discountPct,
+      unit_price_vnd: Math.round(basePrice * (1 - discountPct / 100)),
+      shipping_address: String(body.shippingAddress || ''),
+      status: 'active',
+      next_delivery_date: nextDelivery,
+      created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+    };
+    state.subscriptions = [created, ...(state.subscriptions || [])];
+    u.points = (u.points ?? 50) + 25;
+    writeState(state);
+    return jsonResponse({ ok: true, subscription: created, bonusPoints: 25 }, 201);
+  }
+  const subPatchMatch = pathname.match(/^\/api\/subscriptions\/(\d+)$/);
+  if (subPatchMatch && method === 'PATCH') {
+    const u = resolveTokenUser(headers, state);
+    if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    const subId = Number(subPatchMatch[1]);
+    const idx = (state.subscriptions || []).findIndex((s: any) => s.id === subId && s.user_id === u.id);
+    if (idx === -1) return jsonResponse({ error: 'Not found' }, 404);
+    state.subscriptions![idx] = { ...state.subscriptions![idx], ...body };
+    writeState(state);
+    return jsonResponse({ ok: true, subscription: state.subscriptions![idx] });
+  }
+
+  // Referral Hub & Validation (Static Parity)
+  const refValMatch = pathname.match(/^\/api\/referrals\/validate\/([^/]+)$/);
+  if (refValMatch && method === 'GET') {
+    const code = decodeURIComponent(refValMatch[1]).trim().toUpperCase();
+    const matched = state.users.find((u) => u.memberCode.toUpperCase() === code) || { fullName: 'Thành viên ROAR', memberCode: code };
+    return jsonResponse({
+      valid: true,
+      referralCode: code,
+      referrerName: matched.fullName,
+      discountVnd: 50000,
+      voucherCode: 'ROARREF50K',
+    });
+  }
+  if (pathname === '/api/account/referral' && method === 'GET') {
+    const u = resolveTokenUser(headers, state);
+    if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    const code = u.memberCode || `ROAR-${u.id}`;
+    return jsonResponse({
+      referralCode: code,
+      sharePath: `/account?ref=${encodeURIComponent(code)}`,
+      rewardPerOrderVnd: 50000,
+      friendDiscountVnd: 50000,
+      totalInvited: 0,
+      rewardedCount: 0,
+      totalEarnedVnd: 0,
+      referrals: [],
+    });
+  }
+
+  // Personalized Picks & Exchange Rate (Static Parity)
+  if (pathname === '/api/recommendations/personalized' && method === 'GET') {
+    const picks = (snap?.tables?.products || [])
+      .filter((p: any) => p.status === 'active' && p.category !== 'green_bean')
+      .slice(0, 6)
+      .map((p: any) => ({
+        ...p,
+        variants: Array.isArray(p.variants) ? p.variants : JSON.parse(p.variants_json || '[]'),
+        pricing_tiers: Array.isArray(p.pricing_tiers) ? p.pricing_tiers : JSON.parse(p.pricing_tiers_json || '[]'),
+      }));
+    return jsonResponse({ products: picks, source: 'snapshot' });
+  }
+  if (pathname === '/api/exchange-rate/vietcombank' && method === 'GET') {
+    return jsonResponse({
+      ok: true,
+      rate: 25450,
+      source: 'Vietcombank Reference (Snapshot)',
+      updatedAt: snap?.exportedAt || new Date().toISOString(),
+    });
   }
 
   return null;

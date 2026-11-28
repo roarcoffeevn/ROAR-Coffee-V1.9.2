@@ -192,7 +192,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
       return (overview.orderStatusBreakdown || []).map((row, idx) => ({
         name: localizeOrderStatus(row.status, lang),
         value: Number(row.count || 0),
-        extra: `${Number(row.revenue || 0).toLocaleString()} ₫`,
+        extra: `${Number(row.revenue || 0).toLocaleString('vi-VN')} ₫`,
         color: CHART_PALETTE[idx % CHART_PALETTE.length],
       }));
     }
@@ -215,7 +215,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
       return {
         name: lbl ? (lang === 'en' ? lbl.en : lbl.vi) : row.method,
         value: Number(row.count || 0),
-        extra: `${Number(row.revenue || 0).toLocaleString()} ₫`,
+        extra: `${Number(row.revenue || 0).toLocaleString('vi-VN')} ₫`,
         color: CHART_PALETTE[idx % CHART_PALETTE.length],
       };
     });
@@ -411,7 +411,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             <div className="min-w-0">
               <span className="text-xs font-medium text-slate-500">{t('Tổng doanh thu', 'Gross Revenue')}</span>
               <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1 truncate">
-                {Number(m.revenue || 0).toLocaleString()} ₫
+                {Number(m.revenue || 0).toLocaleString('vi-VN')} ₫
               </p>
             </div>
             <span className="w-8 h-8 rounded-xl bg-[#00552B]/8 text-[#00552B] flex items-center justify-center shrink-0">
@@ -439,7 +439,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             </ResponsiveContainer>
           </div>
           <p className="text-[11px] text-slate-500 font-mono tabular-nums truncate">
-            {t('TB đơn:', 'Avg order:')} {Number(m.avgOrderValue || 0).toLocaleString()} ₫
+            {t('TB đơn:', 'Avg order:')} {Number(m.avgOrderValue || 0).toLocaleString('vi-VN')} ₫
           </p>
         </div>
 
@@ -515,7 +515,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             </ResponsiveContainer>
           </div>
           <p className="text-[11px] text-slate-500 font-mono tabular-nums truncate">
-            +{Number(m.pointsIssued || 0).toLocaleString()} {t('điểm cấp', 'pts issued')} · {m.newsletterCount || 0} {t('đăng ký tin', 'subs')}
+            +{Number(m.pointsIssued || 0).toLocaleString('vi-VN')} {t('điểm cấp', 'pts issued')} · {m.newsletterCount || 0} {t('đăng ký tin', 'subs')}
           </p>
         </div>
 
@@ -525,7 +525,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             <div className="min-w-0">
               <span className="text-xs font-medium text-slate-500">{t('Game & Đối tác B2B', 'Play & Win · B2B')}</span>
               <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
-                {Number(m.totalGamePlays || 0).toLocaleString()}{' '}
+                {Number(m.totalGamePlays || 0).toLocaleString('vi-VN')}{' '}
                 <span className="text-sm font-semibold text-slate-500">{t('lượt', 'plays')}</span>
               </p>
             </div>
@@ -620,7 +620,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
                     contentStyle={tooltipStyle}
                     formatter={(val: any, name: any) => [
                       name === 'revenue'
-                        ? `${Number(val || 0).toLocaleString()} ₫`
+                        ? `${Number(val || 0).toLocaleString('vi-VN')} ₫`
                         : `${Number(val || 0)} ${t('đơn', 'orders')}`,
                       name === 'revenue' ? t('Doanh thu', 'Revenue') : t('Số đơn', 'Orders'),
                     ]}
@@ -653,7 +653,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
                   <Tooltip
                     contentStyle={tooltipStyle}
                     formatter={(val: any, name: any) => [
-                      Number(val || 0).toLocaleString(),
+                      Number(val || 0).toLocaleString('vi-VN'),
                       name === 'gamePlays' ? t('Lượt chơi game', 'Game plays') : t('Thành viên mới', 'New members'),
                     ]}
                   />
@@ -737,8 +737,8 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
                       contentStyle={tooltipStyle}
                       formatter={(val: any) => [
                         donutMode === 'categories' && Number(val) >= 1000
-                          ? `${Number(val).toLocaleString()} ₫`
-                          : Number(val).toLocaleString(),
+                          ? `${Number(val).toLocaleString('vi-VN')} ₫`
+                          : Number(val).toLocaleString('vi-VN'),
                         '',
                       ]}
                     />
@@ -749,7 +749,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
                     {donutMode === 'categories' ? t('Tổng giá trị', 'Total') : t('Tổng số', 'Count')}
                   </span>
                   <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
-                    {donutTotal >= 1_000_000 ? `${formatCompactVnd(donutTotal)}₫` : donutTotal.toLocaleString()}
+                    {donutTotal >= 1_000_000 ? `${formatCompactVnd(donutTotal)}₫` : donutTotal.toLocaleString('vi-VN')}
                   </span>
                 </div>
               </div>
@@ -831,7 +831,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
                     <Tooltip
                       contentStyle={tooltipStyle}
                       formatter={(val: any, _name: any, props: any) => [
-                        `${Number(val || 0).toLocaleString()} ₫ (${props?.payload?.units || 0} ${t('SP', 'units')})`,
+                        `${Number(val || 0).toLocaleString('vi-VN')} ₫ (${props?.payload?.units || 0} ${t('SP', 'units')})`,
                         props?.payload?.sku || 'SKU',
                       ]}
                     />
@@ -863,7 +863,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
                         </td>
                         <td className="py-2 text-right font-mono tabular-nums text-slate-700">{row.units_sold}</td>
                         <td className="py-2 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
-                          {Number(row.revenue || 0).toLocaleString()} ₫
+                          {Number(row.revenue || 0).toLocaleString('vi-VN')} ₫
                         </td>
                       </tr>
                     ))}
@@ -1053,7 +1053,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
                         {localizeOrderStatus(ord.order_status, lang)}
                       </td>
                       <td className="py-2.5 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
-                        {Number(ord.total || 0).toLocaleString()} ₫
+                        {Number(ord.total || 0).toLocaleString('vi-VN')} ₫
                       </td>
                     </tr>
                   ))}

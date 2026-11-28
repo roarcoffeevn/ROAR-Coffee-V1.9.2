@@ -47,6 +47,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { AdaptiveLogo } from '../components/AdaptiveLogo';
+import { VndInput } from '../components/VndInput';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore, type CmsPageData } from '../context/StoreContext';
 import { normalizeMembershipTierName } from '../lib/membershipTiers';
@@ -1296,14 +1297,13 @@ export const AdminCmsPage: React.FC = () => {
                     <div className="grid grid-cols-3 gap-1.5 items-center">
                       <div>
                         <span className="block text-[10px] text-slate-400">{t('Giá (₫)', 'Price')}</span>
-                        <input
-                          type="number"
+                        <VndInput
+                          min={0}
                           defaultValue={p.price_vnd}
-                          onBlur={(e) => {
-                            const next = Number(e.target.value);
+                          onBlurValue={(next) => {
                             if (next !== p.price_vnd) updateProductField(p.id, { price_vnd: next });
                           }}
-                          className="w-full border border-slate-200 rounded px-2 py-1 font-mono tabular-nums text-[11px]"
+                          className="w-full border border-slate-200 rounded px-2 py-1 font-mono font-semibold tabular-nums text-[11px]"
                         />
                       </div>
                       <div>
@@ -1390,14 +1390,13 @@ export const AdminCmsPage: React.FC = () => {
                           <div className="text-[11px] text-slate-500">{localizeCoffeeType(p.coffee_type, lang)}</div>
                         </td>
                         <td className="p-3 text-right">
-                          <input
-                            type="number"
+                          <VndInput
+                            min={0}
                             defaultValue={p.price_vnd}
-                            onBlur={(e) => {
-                              const next = Number(e.target.value);
+                            onBlurValue={(next) => {
                               if (next !== p.price_vnd) updateProductField(p.id, { price_vnd: next });
                             }}
-                            className="w-28 text-right border border-slate-200 rounded-md px-2 py-1 font-mono tabular-nums"
+                            className="w-32 text-right border border-slate-200 rounded-md px-2 py-1 font-mono font-semibold tabular-nums"
                           />
                           {Array.isArray(p.pricing_tiers) && p.pricing_tiers.length > 0 && (
                             <button
@@ -1873,11 +1872,12 @@ export const AdminCmsPage: React.FC = () => {
                   </div>
                   <div>
                     <label className="block text-slate-600 font-semibold mb-1">{t('Giá trị 1 điểm (VND)', 'VND / Point')}</label>
-                    <input
-                      type="number"
+                    <VndInput
+                      min={0}
+                      suffix="₫"
                       value={loyaltySettings.vnd_per_point}
-                      onChange={(e) => setLoyaltySettings({ ...loyaltySettings, vnd_per_point: Number(e.target.value) })}
-                      className="w-full border border-slate-200 rounded-lg px-2.5 py-2 font-mono tabular-nums"
+                      onValueChange={(val) => setLoyaltySettings({ ...loyaltySettings, vnd_per_point: Math.max(0, Number(val || 0)) })}
+                      className="w-full border border-slate-200 rounded-lg px-2.5 py-2 font-mono font-semibold tabular-nums"
                     />
                   </div>
                   <div>
@@ -2980,53 +2980,47 @@ export const AdminCmsPage: React.FC = () => {
                         {shippingRules.map((rule, idx) => (
                           <tr key={idx}>
                             <td className="p-2">
-                              <input
-                                type="number"
+                              <VndInput
                                 min={0}
-                                step={10000}
                                 value={rule.minSubtotal}
-                                onChange={(e) => {
+                                onValueChange={(val) => {
                                   const next = shippingRules.map((r, i) =>
-                                    i === idx ? { ...r, minSubtotal: Math.max(0, Number(e.target.value)) } : r
+                                    i === idx ? { ...r, minSubtotal: Math.max(0, Number(val || 0)) } : r
                                   );
                                   setShippingRules(next);
                                   setSiteSettings({ ...siteSettings, shipping_rules_json: JSON.stringify(next) });
                                 }}
-                                className="w-28 border border-slate-200 rounded px-2 py-1 font-mono tabular-nums"
+                                className="w-32 border border-slate-200 rounded px-2 py-1 font-mono font-semibold tabular-nums"
                               />
                             </td>
                             <td className="p-2">
-                              <input
-                                type="number"
+                              <VndInput
                                 min={0}
-                                step={10000}
+                                allowEmpty
                                 value={rule.maxSubtotal ?? ''}
                                 placeholder={t('Không giới hạn', 'No limit')}
-                                onChange={(e) => {
-                                  const raw = e.target.value;
+                                onValueChange={(val) => {
                                   const next = shippingRules.map((r, i) =>
-                                    i === idx ? { ...r, maxSubtotal: raw === '' ? null : Math.max(0, Number(raw)) } : r
+                                    i === idx ? { ...r, maxSubtotal: val === null ? null : Math.max(0, val) } : r
                                   );
                                   setShippingRules(next);
                                   setSiteSettings({ ...siteSettings, shipping_rules_json: JSON.stringify(next) });
                                 }}
-                                className="w-28 border border-slate-200 rounded px-2 py-1 font-mono tabular-nums"
+                                className="w-32 border border-slate-200 rounded px-2 py-1 font-mono font-semibold tabular-nums"
                               />
                             </td>
                             <td className="p-2">
-                              <input
-                                type="number"
+                              <VndInput
                                 min={0}
-                                step={5000}
                                 value={rule.feeVnd}
-                                onChange={(e) => {
+                                onValueChange={(val) => {
                                   const next = shippingRules.map((r, i) =>
-                                    i === idx ? { ...r, feeVnd: Math.max(0, Number(e.target.value)) } : r
+                                    i === idx ? { ...r, feeVnd: Math.max(0, Number(val || 0)) } : r
                                   );
                                   setShippingRules(next);
                                   setSiteSettings({ ...siteSettings, shipping_rules_json: JSON.stringify(next) });
                                 }}
-                                className="w-24 border border-slate-200 rounded px-2 py-1 font-mono tabular-nums font-semibold text-[#00552B]"
+                                className="w-28 border border-slate-200 rounded px-2 py-1 font-mono tabular-nums font-semibold text-[#00552B]"
                               />
                             </td>
                             <td className="p-2">

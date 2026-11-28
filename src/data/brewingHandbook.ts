@@ -1037,7 +1037,7 @@ export const BREWING_HANDBOOK_ARTICLES: BrewingHandbookArticle[] = [
     excerptEn:
       'Blend 60ml rich coconut cream, 40ml condensed milk, and pebble ice into gelato-smooth snow, then pour over frothy ROAR Phin concentrate.',
     readMinutes: 4,
-    coverImageKey: '/assets/roasted-ground/roar-signature-blend.jpg',
+    coverImageKey: '/assets/journal/journal_sua_da_culture.jpg',
     spec: {
       dose: '35ml cốt Phin · 60ml cốt dừa',
       water: '40ml sữa đặc · 180g đá bi',
@@ -1092,7 +1092,7 @@ export const BREWING_HANDBOOK_ARTICLES: BrewingHandbookArticle[] = [
     excerptEn:
       'Pair bright Cau Dat Arabica espresso or cold brew with effervescent tonic water, fresh orange peel, and crushed lemongrass.',
     readMinutes: 4,
-    coverImageKey: '/assets/roasted-beans/roar-arabica-caudat.jpg',
+    coverImageKey: '/assets/journal/journal_degassing_bloom.jpg',
     spec: {
       dose: '18g Espresso / 90ml Cold Brew',
       water: '130ml Tonic lạnh · 2 lát cam vàng',
@@ -1147,7 +1147,7 @@ export const BREWING_HANDBOOK_ARTICLES: BrewingHandbookArticle[] = [
     excerptEn:
       'Master the stretching and vortex texturing phases to steam glossy wet-paint microfoam at 58–62°C for crisp heart latte art.',
     readMinutes: 6,
-    coverImageKey: '/assets/roasted-beans/roar-espresso-pro.jpg',
+    coverImageKey: '/assets/journal/journal_latte_art_milk.jpg',
     spec: {
       dose: '18g Espresso (36ml) · 180ml sữa tươi',
       water: 'Sữa thanh trùng nguyên kem 3.5% béo',
@@ -1257,7 +1257,7 @@ export const BREWING_HANDBOOK_ARTICLES: BrewingHandbookArticle[] = [
     excerptEn:
       'Discover the theatrical precision of vacuum Syphon and thick-filter Chemex brewing for tea-like clarity and lifted floral sweetness.',
     readMinutes: 5,
-    coverImageKey: '/assets/roasted-beans/roar-arabica-caudat.jpg',
+    coverImageKey: '/assets/journal/journal_degassing_bloom.jpg',
     spec: {
       dose: '20g hạt Arabica rang vừa-nhạt',
       water: '300ml nước mềm (tỷ lệ 1:15)',
@@ -1312,7 +1312,7 @@ export const BREWING_HANDBOOK_ARTICLES: BrewingHandbookArticle[] = [
     excerptEn:
       'Steep coarse grounds directly in chilled milk for 14 hours for zero-dilution Milk Brew, or infuse velvety Nitro cascades at home.',
     readMinutes: 5,
-    coverImageKey: '/assets/roasted-beans/roar-robusta-honey.jpg',
+    coverImageKey: '/assets/journal/journal_espresso_crema.jpg',
     spec: {
       dose: '60g hạt xay thô',
       water: '600ml sữa tươi (1:10) hoặc nước lọc',

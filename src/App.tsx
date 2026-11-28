@@ -4,6 +4,7 @@ import { AdaptiveLogo } from './components/AdaptiveLogo';
 import { Breadcrumb } from './components/Breadcrumb';
 import { CafeChillPlayer } from './components/CafeChillPlayer';
 import { CartDrawer } from './components/CartDrawer';
+import { CoffeeCompareDock } from './components/CoffeeCompareBar';
 import { FloatingAssistDock } from './components/FloatingAssistDock';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -18,6 +19,8 @@ import { AdminCmsPage } from './pages/AdminCmsPage';
 import { ContactPage, LegalPage, OemExportPage, PartnersPage } from './pages/B2BPages';
 import { BrewingHandbookPage } from './pages/BrewingHandbookPage';
 import { CartPage, CheckoutPage, OrderTrackPage } from './pages/CartCheckoutPage';
+import { CoffeeLabPage } from './pages/CoffeeLabPage';
+import { CommunityViralPage } from './pages/CommunityViralPage';
 import { GiftUnboxingPage } from './pages/GiftUnboxingPage';
 import { GreenCoffeePage } from './pages/GreenCoffeePage';
 import { HomePage } from './pages/HomePage';
@@ -196,6 +199,15 @@ function renderPublicRoutes() {
     <Route path="trace/:code" element={<RoastBatchTrackerPage />} />
     <Route path="truy-xuat-me-rang" element={<RoastBatchTrackerPage />} />
     <Route path="gift/:token" element={<GiftUnboxingPage />} />
+    <Route path="community" element={<CommunityViralPage defaultTab="feed" />} />
+    <Route path="cong-dong" element={<CommunityViralPage defaultTab="feed" />} />
+    <Route path="group-order" element={<CommunityViralPage defaultTab="group" />} />
+    <Route path="mua-chung" element={<CommunityViralPage defaultTab="group" />} />
+    <Route path="coffee-lab" element={<CoffeeLabPage defaultTab="quiz" />} />
+    <Route path="tim-gu-ca-phe" element={<CoffeeLabPage defaultTab="quiz" />} />
+    <Route path="banh-xe-huong-vi" element={<CoffeeLabPage defaultTab="wheel" />} />
+    <Route path="hop-qua-tang" element={<CoffeeLabPage defaultTab="giftbox" />} />
+    <Route path="dong-ho-pha-che" element={<CoffeeLabPage defaultTab="timer" />} />
     <Route path="account" element={<AccountPage />} />
     <Route path="contact" element={<ContactPage />} />
     <Route path="privacy" element={<LegalPage doc="privacy" />} />
@@ -239,6 +251,7 @@ function AppLayout() {
       <MemberPushListener />
       <FloatingAssistDock />
       <OfflineIndicator />
+      <CoffeeCompareDock />
       <CartDrawer />
     </div>
   );

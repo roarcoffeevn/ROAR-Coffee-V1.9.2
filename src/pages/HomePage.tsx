@@ -5,6 +5,7 @@ import {
   Award,
   Box,
   Brain,
+  Camera,
   Candy,
   ChevronDown,
   ChevronLeft,
@@ -37,8 +38,10 @@ import {
   Sparkles,
   Sprout,
   Swords,
+  Timer,
   Trophy,
   Type,
+  Users,
   Wrench,
   Zap,
 } from 'lucide-react';
@@ -826,8 +829,8 @@ export const HomePage: React.FC = () => {
                     </h2>
                     <p className="text-xs sm:text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
                       {t(
-                        'Mệnh giá 50k · 100k · 500k · 1.000.000₫ · E-Voucher gửi tức thì & Thẻ cứng ép kim sang trọng.',
-                        'Denominations 50k · 100k · 500k · 1,000,000 VND · Instant digital E-Voucher & foil-stamped physical card.'
+                        'Mệnh giá 50.000 · 100.000 · 500.000 · 1.000.000₫ · E-Voucher gửi tức thì & Thẻ cứng ép kim sang trọng.',
+                        'Denominations 50.000 · 100.000 · 500.000 · 1.000.000 VND · Instant digital E-Voucher & foil-stamped physical card.'
                       )}
                     </p>
                   </div>
@@ -1219,8 +1222,8 @@ export const HomePage: React.FC = () => {
               to: '/coffee/gift-vouchers',
               titleVi: 'Gift Voucher ROAR',
               titleEn: 'Gift Vouchers',
-              subVi: 'Thẻ quà 50k · 100k · 500k · 1tr',
-              subEn: '50k · 100k · 500k · 1M VND',
+              subVi: 'Thẻ quà 50.000 · 100.000 · 500.000 · 1.000.000₫',
+              subEn: '50.000 · 100.000 · 500.000 · 1.000.000 VND',
               img: '/assets/vouchers/gift-voucher-500k.jpg',
             },
           ].map((cat, idx) => (
@@ -2133,6 +2136,204 @@ export const HomePage: React.FC = () => {
               </ScrollReveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* 13.2. ROAR COFFEE LAB — TASTE QUIZ, FLAVOR WHEEL, GIFT BOX & LIVE BREW TIMER */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-2 space-y-5">
+        <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
+              {t('ROAR Coffee Lab · Trải Nghiệm Tương Tác', 'ROAR Coffee Lab · Interactive Sensory Tools')}
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#202020] dark:text-[#F1EFEA] mt-1">
+              {t('Tìm Gu 30s · Bánh Xe Hương Vị · Tự Chọn Hộp Quà · Đồng Hồ Pha', '30s Taste Quiz · Flavor Wheel · Custom Gift Box · Live Brew Timer')}
+            </h2>
+          </div>
+          <Link to={localePath('/coffee-lab')} className="text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap">
+            {t('Mở ROAR Coffee Lab →', 'Open ROAR Coffee Lab →')}
+          </Link>
+        </ScrollReveal>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {
+              to: '/coffee-lab?tab=quiz',
+              icon: Sparkles,
+              eyebrowVi: '01 · TRẮC NGHIỆM 30S',
+              eyebrowEn: '01 · 30S TASTE QUIZ',
+              titleVi: 'Tìm Đúng Gu & Cá Tính ROAR',
+              titleEn: 'Find Your ROAR Archetype',
+              descVi: '4 câu hỏi nhanh định vị gu đậm – thơm – thanh, gợi ý 2 dòng hạt hợp nhất & xuất ảnh Story 9:16.',
+              descEn: '4 quick questions map your palate to 1 of 7 ROAR personalities with top 2 coffee matches.',
+              ctaVi: 'Làm trắc nghiệm ngay',
+              ctaEn: 'Start 30s Quiz',
+            },
+            {
+              to: '/coffee-lab?tab=wheel',
+              icon: Compass,
+              eyebrowVi: '02 · BÁNH XE HƯƠNG VỊ',
+              eyebrowEn: '02 · FLAVOR WHEEL',
+              titleVi: 'Chạm Múi Hương Lọc Sản Phẩm',
+              titleEn: 'Interactive Sensory Wheel',
+              descVi: 'Bánh xe 8 tầng hương Sô-cô-la, Caramel, Hoa Nhài, Cam Chanh... lọc trực tiếp danh mục ROAR.',
+              descEn: 'Click any of 8 sensory slices—Cacao, Caramel, Jasmine, Citrus—to filter live coffee lots.',
+              ctaVi: 'Xoay bánh xe hương vị',
+              ctaEn: 'Explore Flavor Wheel',
+            },
+            {
+              to: '/coffee-lab?tab=giftbox',
+              icon: Gift,
+              eyebrowVi: '03 · HỘP QUÀ & THIỆP ĐIỆN TỬ',
+              eyebrowEn: '03 · CUSTOM GIFT BOX',
+              titleVi: 'Tự Chọn 2–3 Món Giảm Đến 12%',
+              titleEn: 'Build a Gift Box (-12%)',
+              descVi: 'Chọn hộp sơn mài/tre, tự phối 2–3 dòng cà phê, viết thiệp tải ảnh PNG & tùy chọn ẩn giá phiếu giao.',
+              descEn: 'Pair 2–3 ROAR coffees with automatic bundle savings, downloadable e-card & hide-price option.',
+              ctaVi: 'Thiết kế hộp quà',
+              ctaEn: 'Design Gift Box',
+            },
+            {
+              to: '/coffee-lab?tab=timer',
+              icon: Timer,
+              eyebrowVi: '04 · ĐỒNG HỒ PHA TRỰC TIẾP',
+              eyebrowEn: '04 · LIVE BREW TIMER',
+              titleVi: 'Đếm Ngược Từng Bước Pha Chuẩn',
+              titleEn: 'Step-by-Step Brew Timer',
+              descVi: 'Phin Việt Nam, V60, Espresso & Cold Brew — tự nhân tỷ lệ 1–4 ly kèm chuông báo từng giai đoạn.',
+              descEn: 'Phin, V60, Espresso & Cold Brew presets with 1–4 cup ratio scaling and soft chime alerts.',
+              ctaVi: 'Bấm giờ pha ngay',
+              ctaEn: 'Launch Brew Timer',
+            },
+          ].map((card, idx) => {
+            const Icon = card.icon;
+            return (
+              <ScrollReveal key={card.to} variant="card" staggerIndex={idx} columns={4} className="h-full">
+                <Link
+                  to={localePath(card.to)}
+                  className="group h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#00552B]/15 dark:border-[#C6A667]/25 hover:border-[#00552B] dark:hover:border-[#C6A667] p-5 flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#00552B] dark:text-[#C6A667]">
+                        {lang === 'vi' ? card.eyebrowVi : card.eyebrowEn}
+                      </span>
+                      <Icon className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" />
+                    </div>
+                    <h3 className="text-base font-bold text-[#202020] dark:text-[#F1EFEA] group-hover:text-[#00552B] dark:group-hover:text-[#C6A667] transition-colors">
+                      {lang === 'vi' ? card.titleVi : card.titleEn}
+                    </h3>
+                    <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
+                      {lang === 'vi' ? card.descVi : card.descEn}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00552B] dark:text-[#C6A667] pt-2 border-t border-[#202020]/8 dark:border-white/8">
+                    <span>{lang === 'vi' ? card.ctaVi : card.ctaEn}</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </Link>
+              </ScrollReveal>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 13.5. COMMUNITY, GROUP ORDER, STORY CARD & REFERRAL VIRAL HUB */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-2 space-y-5">
+        <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
+              {t('Cộng Đồng & Lan Tỏa ROAR', 'ROAR Community & Viral Hub')}
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#202020] dark:text-[#F1EFEA] mt-1">
+              {t('Khoe Gu Cà Phê · Mua Chung Văn Phòng · Rủ Bạn Nhận Quà', 'Share Your Brew · Office Group Orders · Co-op Rewards')}
+            </h2>
+          </div>
+          <Link to={localePath('/community')} className="text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap">
+            {t('Mở Trung Tâm Cộng Đồng →', 'Open Community Hub →')}
+          </Link>
+        </ScrollReveal>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {
+              to: '/community?tab=story',
+              icon: Sparkles,
+              eyebrowVi: '01 · THẺ STORY 9:16',
+              eyebrowEn: '01 · 9:16 STORY CARD',
+              titleVi: 'Thẻ Gu Cà Phê Cá Nhân',
+              titleEn: 'Coffee Identity Card',
+              descVi: 'Chọn 1 trong 7 cá tính ROAR, xuất ảnh chuẩn Instagram/TikTok kèm mã QR mời bạn.',
+              descEn: 'Pick your ROAR archetype & export a 1080×1920 PNG Story card with embedded invite QR.',
+              ctaVi: 'Tạo thẻ ngay',
+              ctaEn: 'Create Card',
+            },
+            {
+              to: '/community?tab=group',
+              icon: Users,
+              eyebrowVi: '02 · MUA CHUNG VĂN PHÒNG',
+              eyebrowEn: '02 · OFFICE GROUP ORDER',
+              titleVi: 'Gom Đơn & Chia Bill Tự Động',
+              titleEn: 'Shared Cart & Auto-Split',
+              descVi: 'Tạo link gửi nhóm Zalo để cùng gom đơn đạt Freeship 500.000₫ hoặc mốc sỉ 5kg (-6%).',
+              descEn: 'Share one room link to unlock 500.000₫ Freeship or 5kg (-6%) wholesale tiers together.',
+              ctaVi: 'Tạo phòng gom đơn',
+              ctaEn: 'Start Group Order',
+            },
+            {
+              to: '/community?tab=feed',
+              icon: Camera,
+              eyebrowVi: '03 · GÓC BARISTA TẠI GIA',
+              eyebrowEn: '03 · MORNING BREW WALL',
+              titleVi: 'Khoe Ly Sáng & Công Thức Pha',
+              titleEn: 'Morning Brew Feed',
+              descVi: 'Đăng ảnh ly cà phê sáng kèm tỷ lệ/nhiệt độ pha, nhận +30 điểm và đua Top Barista tuần.',
+              descEn: 'Post your morning cup & recipe, earn +30 pts, and climb the weekly home barista board.',
+              ctaVi: 'Khoe ly sáng nay',
+              ctaEn: 'Post Your Brew',
+            },
+            {
+              to: '/community?tab=referral',
+              icon: Gift,
+              eyebrowVi: '04 · TIẾP SỨC 3 BẠN',
+              eyebrowEn: '04 · CO-OP BOOST CHEST',
+              titleVi: 'Mở Rương Voucher 100.000₫',
+              titleEn: 'Unlock 100.000₫ Voucher',
+              descVi: 'Nhờ 3 bạn bấm tiếp sức để mở khóa mã ROARBOOST100 và leo 4 mốc thưởng mời bạn.',
+              descEn: 'Get 3 friends to boost your chest for ROARBOOST100 and climb the 4-tier referral ladder.',
+              ctaVi: 'Mở rương tiếp sức',
+              ctaEn: 'Open Boost Chest',
+            },
+          ].map((card, idx) => {
+            const Icon = card.icon;
+            return (
+              <ScrollReveal key={card.to} variant="card" staggerIndex={idx} columns={4} className="h-full">
+                <Link
+                  to={localePath(card.to)}
+                  className="group h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 hover:border-[#00552B]/45 dark:hover:border-[#C6A667]/50 p-5 flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#00552B] dark:text-[#C6A667]">
+                        {lang === 'vi' ? card.eyebrowVi : card.eyebrowEn}
+                      </span>
+                      <Icon className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" />
+                    </div>
+                    <h3 className="text-base font-bold text-[#202020] dark:text-[#F1EFEA] group-hover:text-[#00552B] dark:group-hover:text-[#C6A667] transition-colors">
+                      {lang === 'vi' ? card.titleVi : card.titleEn}
+                    </h3>
+                    <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
+                      {lang === 'vi' ? card.descVi : card.descEn}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00552B] dark:text-[#C6A667] pt-2 border-t border-[#202020]/8 dark:border-white/8">
+                    <span>{lang === 'vi' ? card.ctaVi : card.ctaEn}</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </Link>
+              </ScrollReveal>
+            );
+          })}
         </div>
       </section>
 

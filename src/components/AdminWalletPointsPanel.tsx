@@ -3,6 +3,8 @@ import { CheckCircle2, Clock, Coins, PlusCircle, RefreshCw, Wallet, XCircle } fr
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
 import { getTierDisplayName } from '../lib/membershipTiers';
+import { VndInput } from './VndInput';
+import { formatVndNumber } from '../lib/currencyFormat';
 
 export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = ({ onGoProducts }) => {
   const { lang, t } = useI18n();
@@ -161,7 +163,7 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
               onClick={onGoProducts}
               className="px-3 py-1.5 rounded-lg bg-[#C6A667]/20 text-[#00552B] font-semibold hover:bg-[#C6A667]/30 cursor-pointer"
             >
-              {t('Sửa 4 sản phẩm Gift Voucher (50k–1tr)', 'Edit Gift Voucher Products')}
+              {t('Sửa 4 sản phẩm Gift Voucher (50.000đ – 1.000.000đ)', 'Edit Gift Voucher Products (50.000 – 1.000.000₫)')}
             </button>
           )}
           <button
@@ -320,13 +322,27 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
         </div>
         <div>
           <label className="block font-semibold text-slate-700 mb-1">{t('Nạp / Trừ Ví (VNĐ)', 'Wallet Amount (VND)')}</label>
-          <input
-            type="number"
-            step={50000}
+          <VndInput
+            allowNegative
+            allowEmpty
+            suffix="₫"
             value={amountVnd}
-            onChange={(e) => setAmountVnd(e.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white font-mono"
+            onValueChange={(val) => setAmountVnd(val === null ? '' : String(val))}
+            placeholder="500.000"
+            className="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white font-mono font-semibold tabular-nums"
           />
+          <div className="flex flex-wrap gap-1 mt-1">
+            {[100000, 500000, 1000000, 2000000].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setAmountVnd(String(preset))}
+                className="px-1.5 py-0.5 rounded bg-white border border-slate-200 hover:border-[#00552B] text-[10px] font-mono text-slate-700 cursor-pointer tabular-nums"
+              >
+                {formatVndNumber(preset)}
+              </button>
+            ))}
+          </div>
         </div>
         <div>
           <label className="block font-semibold text-slate-700 mb-1">{t('Cộng / Trừ Điểm', 'Points Delta')}</label>

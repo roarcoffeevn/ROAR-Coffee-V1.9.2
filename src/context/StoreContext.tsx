@@ -3,6 +3,7 @@ import { fetchBootstrapWithFallback } from '../lib/staticFallback';
 import { handleStaticApiFallback } from '../lib/staticRuntime';
 import type { RawGalleryItem } from '../lib/media';
 import { resolveVolumeTier, type VolumePriceTier } from '../lib/pricing';
+import { formatVndNumber } from '../lib/currencyFormat';
 
 export type { VolumePriceTier };
 
@@ -668,7 +669,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const val = usd !== undefined && usd > 0 ? usd : vnd / vcbRate;
       return `$${val.toFixed(2)}`;
     }
-    return `${vnd.toLocaleString('vi-VN')} ₫`;
+    return `${formatVndNumber(vnd)} ₫`;
   };
 
   const cartCount = cart.reduce((acc, i) => acc + (i.unit === 'kg' ? 1 : i.quantity), 0);

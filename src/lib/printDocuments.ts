@@ -1,5 +1,6 @@
 import type { Lang } from '../i18n/I18nContext';
 import type { Product } from '../context/StoreContext';
+import { formatVndNumber } from './currencyFormat';
 
 function escapeHtml(raw: unknown): string {
   return String(raw ?? '')
@@ -468,4 +469,202 @@ export function printB2BQuoteSheet(opts: {
 </html>`;
 
   return triggerHiddenIframePrint(html, isVi, `ROAR-B2B-Quote-${mode}-${today}`);
+}
+
+export interface CafeProfitPlanInput {
+  cafeName: string;
+  productName: string;
+  sku: string;
+  tierLabel: string;
+  pricePerKgVnd: number;
+  cupsPerDay: number;
+  doseG: number;
+  menuPriceVnd: number;
+  extraCostPerCupVnd: number;
+  monthlyFixedCostVnd: number;
+  monthlyKg: number;
+  beanCostPerCupVnd: number;
+  monthlyRevenueVnd: number;
+  monthlyBeanSpendVnd: number;
+  monthlyExtraSpendVnd: number;
+  monthlyNetProfitVnd: number;
+  breakEvenCupsPerDay: number;
+  settings?: Record<string, string>;
+}
+
+export function printCafeProfitPlan(input: CafeProfitPlanInput, lang: Lang): boolean {
+  const isVi = lang === 'vi';
+  const today = new Date().toISOString().slice(0, 10);
+  const b2bEmail = input.settings?.b2b_email || 'b2b@roarcoffee.vn';
+  const hotline = input.settings?.contact_hotline || '+84 (0) 28 3899 6868';
+  const cafeTitle = input.cafeName.trim() || (isVi ? 'Mô Hình Quán Cà Phê Đối Tác' : 'Partner Café Financial Model');
+
+  const totalCogsPerCup = input.beanCostPerCupVnd + input.extraCostPerCupVnd;
+  const grossMarginPerCup = Math.max(0, input.menuPriceVnd - totalCogsPerCup);
+  const beanPct = input.menuPriceVnd > 0 ? ((input.beanCostPerCupVnd / input.menuPriceVnd) * 100).toFixed(1) : '0';
+  const totalCogsPct = input.menuPriceVnd > 0 ? ((totalCogsPerCup / input.menuPriceVnd) * 100).toFixed(1) : '0';
+  const netMarginPct = input.monthlyRevenueVnd > 0 ? ((input.monthlyNetProfitVnd / input.monthlyRevenueVnd) * 100).toFixed(1) : '0';
+  const annualRevenue = input.monthlyRevenueVnd * 12;
+  const annualBeanKg = input.monthlyKg * 12;
+  const annualNetProfit = input.monthlyNetProfitVnd * 12;
+  const fmt = (n: number) => `${formatVndNumber(Math.round(n))} ₫`;
+
+  const html = `<!doctype html>
+<html lang="${lang}">
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(isVi ? `Dự Toán Lợi Nhuận Quán — ${cafeTitle}` : `Café Profit Plan — ${cafeTitle}`)} (${today})</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    body { font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', Arial, sans-serif; color: #1b1b1b; font-size: 12px; line-height: 1.5; margin: 0; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #00552B; padding-bottom: 12px; margin-bottom: 16px; }
+    .brand { color: #00552B; font-size: 19px; font-weight: 800; letter-spacing: 0.05em; }
+    .subtitle { font-size: 13px; font-weight: 700; margin-top: 4px; color: #111; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    .kpi { background: #F8F5EF; border: 1px solid #e2ddd2; border-radius: 8px; padding: 10px 12px; }
+    .kpi-dark { background: #003D25; color: #F8F5EF; border-color: #003D25; }
+    .kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.72; }
+    .kpi-val { font-size: 15px; font-weight: 800; font-family: 'JetBrains Mono', monospace; margin-top: 4px; }
+    .kpi-sub { font-size: 10px; opacity: 0.75; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; margin-bottom: 14px; font-size: 11.5px; }
+    th { background: #003D25; color: #F8F5EF; text-align: left; padding: 8px 10px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+    td { padding: 8px 10px; border-bottom: 1px solid #e7e3da; }
+    .num { text-align: right; font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+    .total-row td { background: #F8F5EF; font-weight: 800; border-top: 2px solid #00552B; }
+    .cta-box { margin-top: 16px; background: #F8F5EF; border: 1px solid #C6A667; border-left: 4px solid #00552B; border-radius: 6px; padding: 12px 14px; font-size: 11px; color: #2d2d2d; }
+    .section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #00552B; margin: 14px 0 6px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand">ROAR COFFEE® · HORECA PROFITABILITY PLAN</div>
+      <div class="subtitle">${escapeHtml(isVi ? `Bản Dự Toán Chi Phí Ly & Lợi Nhuận: ${cafeTitle}` : `Cup COGS & Monthly Profit Projection: ${cafeTitle}`)}</div>
+      <div style="font-size:11px;color:#555;margin-top:2px;">
+        ${escapeHtml(input.productName)} (${escapeHtml(input.sku)}) · ${escapeHtml(input.tierLabel)}
+      </div>
+    </div>
+    <div style="text-align:right;font-size:11px;color:#444;">
+      <div><strong>${isVi ? 'Ngày lập:' : 'Date:'}</strong> ${today}</div>
+      <div><strong>B2B Desk:</strong> ${escapeHtml(b2bEmail)}</div>
+      <div><strong>Hotline:</strong> ${escapeHtml(hotline)}</div>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">${isVi ? 'Cost hạt / 1 ly' : 'Bean COGS / Cup'}</div>
+      <div class="kpi-val">${fmt(input.beanCostPerCupVnd)}</div>
+      <div class="kpi-sub">${beanPct}% ${isVi ? 'giá bán menu' : 'of menu price'} (${input.doseG}g)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">${isVi ? 'Tổng Cost / 1 ly' : 'Total COGS / Cup'}</div>
+      <div class="kpi-val">${fmt(totalCogsPerCup)}</div>
+      <div class="kpi-sub">${totalCogsPct}% ${isVi ? 'gồm ly/đá/sữa' : 'incl. cup/ice/milk'}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">${isVi ? 'Điểm hòa vốn' : 'Break-even Point'}</div>
+      <div class="kpi-val">${input.breakEvenCupsPerDay} ${isVi ? 'ly/ngày' : 'cups/d'}</div>
+      <div class="kpi-sub">${isVi ? 'Mục tiêu hiện tại:' : 'Current volume:'} ${input.cupsPerDay}</div>
+    </div>
+    <div class="kpi kpi-dark">
+      <div class="kpi-label" style="color:#C6A667;opacity:1;">${isVi ? 'Lợi nhuận ròng / tháng' : 'Est. Net Profit / Mo'}</div>
+      <div class="kpi-val" style="color:#fff;">${fmt(input.monthlyNetProfitVnd)}</div>
+      <div class="kpi-sub" style="color:#C6A667;opacity:1;">${isVi ? 'Biên ròng:' : 'Net margin:'} ${netMarginPct}%</div>
+    </div>
+  </div>
+
+  <div class="section-title">${isVi ? '1. Cấu Trúc Giá Vốn Trên 1 Ly Cà Phê' : '1. Unit Economics Per Cup'}</div>
+  <table>
+    <thead>
+      <tr>
+        <th>${isVi ? 'Hạng mục cấu thành' : 'Line Item'}</th>
+        <th>${isVi ? 'Định mức / Ghi chú' : 'Specification'}</th>
+        <th class="num">${isVi ? 'Giá trị (VNĐ)' : 'Amount (VND)'}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>${isVi ? 'Giá bán trung bình menu' : 'Average Menu Selling Price'}</td>
+        <td>${isVi ? 'Áp dụng bình quân các món cà phê' : 'Blended espresso / phin / milk coffee price'}</td>
+        <td class="num">${fmt(input.menuPriceVnd)}</td>
+      </tr>
+      <tr>
+        <td>${isVi ? 'Giá vốn hạt cà phê ROAR' : 'ROAR Roasted Bean Cost'}</td>
+        <td>${input.doseG}g / ${isVi ? 'ly' : 'cup'} · ${fmt(input.pricePerKgVnd)}/kg (${escapeHtml(input.tierLabel)})</td>
+        <td class="num">-${fmt(input.beanCostPerCupVnd)}</td>
+      </tr>
+      <tr>
+        <td>${isVi ? 'Vật tư phụ (ly, nắp, đá, sữa, đường)' : 'Consumables (cup, lid, ice, milk, syrup)'}</td>
+        <td>${isVi ? 'Chi phí biến đổi bình quân / ly' : 'Variable non-bean cost per cup'}</td>
+        <td class="num">-${fmt(input.extraCostPerCupVnd)}</td>
+      </tr>
+      <tr class="total-row">
+        <td>${isVi ? 'Lợi nhuận gộp / 1 ly' : 'Contribution Margin / Cup'}</td>
+        <td>${isVi ? 'Sẵn sàng bù chi phí cố định & sinh lời' : 'Available to cover fixed costs & profit'}</td>
+        <td class="num" style="color:#00552B;">${fmt(grossMarginPerCup)}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="section-title">${isVi ? '2. Dự Phóng Doanh Thu & Lợi Nhuận (Tháng & 12 Tháng)' : '2. Monthly & 12-Month P&L Projection'}</div>
+  <table>
+    <thead>
+      <tr>
+        <th>${isVi ? 'Chỉ tiêu tài chính' : 'Financial Metric'}</th>
+        <th class="num">${isVi ? 'Ước tính 1 Tháng (30 ngày)' : '1 Month (30 days)'}</th>
+        <th class="num">${isVi ? 'Ước tính 12 Tháng' : '12 Months'}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>${isVi ? 'Tổng sản lượng bán ra' : 'Total Cups Served'}</td>
+        <td class="num">${formatVndNumber(input.cupsPerDay * 30)} ${isVi ? 'ly' : 'cups'}</td>
+        <td class="num">${formatVndNumber(input.cupsPerDay * 360)} ${isVi ? 'ly' : 'cups'}</td>
+      </tr>
+      <tr>
+        <td>${isVi ? 'Sản lượng hạt rang cần nhập' : 'Roasted Coffee Requirement'}</td>
+        <td class="num">${formatVndNumber(input.monthlyKg)} kg</td>
+        <td class="num">${formatVndNumber(annualBeanKg)} kg</td>
+      </tr>
+      <tr>
+        <td>${isVi ? 'Doanh thu ước tính' : 'Projected Revenue'}</td>
+        <td class="num">${fmt(input.monthlyRevenueVnd)}</td>
+        <td class="num">${fmt(annualRevenue)}</td>
+      </tr>
+      <tr>
+        <td>${isVi ? 'Chi phí hạt cà phê ROAR' : 'ROAR Coffee Bean Spend'}</td>
+        <td class="num">-${fmt(input.monthlyBeanSpendVnd)}</td>
+        <td class="num">-${fmt(input.monthlyBeanSpendVnd * 12)}</td>
+      </tr>
+      <tr>
+        <td>${isVi ? 'Chi phí vật tư phụ (ly/sữa/đá)' : 'Consumables Spend'}</td>
+        <td class="num">-${fmt(input.monthlyExtraSpendVnd)}</td>
+        <td class="num">-${fmt(input.monthlyExtraSpendVnd * 12)}</td>
+      </tr>
+      <tr>
+        <td>${isVi ? 'Chi phí cố định (mặt bằng, nhân sự, điện nước)' : 'Fixed Operating Costs (rent, staff, utilities)'}</td>
+        <td class="num">-${fmt(input.monthlyFixedCostVnd)}</td>
+        <td class="num">-${fmt(input.monthlyFixedCostVnd * 12)}</td>
+      </tr>
+      <tr class="total-row">
+        <td>${isVi ? 'Lợi nhuận ròng dự kiến (EBITDA)' : 'Estimated Net Profit (EBITDA)'}</td>
+        <td class="num" style="color:${input.monthlyNetProfitVnd >= 0 ? '#00552B' : '#B91C1C'};">${fmt(input.monthlyNetProfitVnd)}</td>
+        <td class="num" style="color:${annualNetProfit >= 0 ? '#00552B' : '#B91C1C'};">${fmt(annualNetProfit)}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cta-box">
+    <strong>${isVi ? 'Ưu đãi dành riêng cho Chủ Quán nhận bản dự toán này:' : 'Exclusive HORECA Tasting Offer:'}</strong><br />
+    ${
+      isVi
+        ? `Liên hệ B2B Desk (${escapeHtml(b2bEmail)} · ${escapeHtml(hotline)}) để nhận <strong>Bộ Sample Test 3 gu rang mẫu miễn phí</strong>, hỗ trợ setup máy pha và khóa bảng giá sỉ ổn định theo hợp đồng quý.`
+        : `Contact our B2B Desk (${escapeHtml(b2bEmail)} · ${escapeHtml(hotline)}) to claim a <strong>Complimentary 3-Profile Sample Tasting Kit</strong>, espresso calibration support, and quarterly wholesale price locking.`
+    }
+  </div>
+</body>
+</html>`;
+
+  return triggerHiddenIframePrint(html, isVi, `ROAR-Cafe-Profit-Plan-${today}`);
 }

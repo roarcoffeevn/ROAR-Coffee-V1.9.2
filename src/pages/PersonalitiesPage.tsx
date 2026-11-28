@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 import { MediaImage } from '../components/MediaImage';
+import { StoryCardGenerator } from '../components/StoryCardGeneratorModal';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
 
@@ -9,6 +10,7 @@ export const PersonalitiesPage: React.FC = () => {
   const { slug } = useParams<{ slug?: string }>();
   const { lang, t, localePath } = useI18n();
   const { personalities, setCustomBreadcrumb } = useStore();
+  const [storyCardSlug, setStoryCardSlug] = useState<string | null>(null);
 
   const selected = slug ? personalities.find((p) => p.slug === slug) : null;
 
@@ -91,23 +93,38 @@ export const PersonalitiesPage: React.FC = () => {
                 <p className="text-base font-bold">
                   {lang === 'vi' ? selected.product_association_vi : selected.product_association_en}
                 </p>
-                {selected.is_future_collection === 1 ? (
-                  <p className="text-xs opacity-70 mt-2">
+                <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                  {selected.is_future_collection !== 1 && (
+                    <Link
+                      to={localePath(selected.slug === 'black-panther' ? '/signature-reserve' : `/product/${selected.associated_product_slug}`)}
+                      className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded text-xs font-semibold whitespace-nowrap ${
+                        isPanther ? 'bg-[#C6A667] text-[#111111]' : 'bg-[#00552B] text-white'
+                      }`}
+                    >
+                      <span>{t('Khám phá sản phẩm gắn kết', 'Explore Associated Coffee')}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setStoryCardSlug(selected.slug)}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded text-xs font-semibold border cursor-pointer whitespace-nowrap transition-colors ${
+                      isPanther
+                        ? 'border-[#C6A667]/60 text-[#C6A667] hover:bg-[#C6A667]/15'
+                        : 'border-[#00552B]/30 dark:border-[#C6A667]/40 text-[#00552B] dark:text-[#C6A667] hover:bg-[#00552B]/5 dark:hover:bg-[#C6A667]/10'
+                    }`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{t('Tạo Thẻ Gu 9:16 đăng Story', 'Create 9:16 Story Card')}</span>
+                  </button>
+                </div>
+                {selected.is_future_collection === 1 && (
+                  <p className="text-xs opacity-70 mt-2.5">
                     {t(
                       'Thuộc bộ sưu tập tương lai. ROAR COFFEE chỉ công bố sản phẩm thương mại sau khi hoàn tất phê duyệt công thức.',
                       'Reserved for a future ROAR COFFEE release. No commercial SKU is launched prior to final formulation approval.'
                     )}
                   </p>
-                ) : (
-                  <Link
-                    to={localePath(selected.slug === 'black-panther' ? '/signature-reserve' : `/product/${selected.associated_product_slug}`)}
-                    className={`inline-flex items-center gap-1.5 mt-4 px-5 py-2.5 rounded text-xs font-semibold ${
-                      isPanther ? 'bg-[#C6A667] text-[#111111]' : 'bg-[#00552B] text-white'
-                    }`}
-                  >
-                    <span>{t('Khám phá sản phẩm gắn kết', 'Explore Associated Coffee')}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
                 )}
               </div>
             </div>
@@ -232,25 +249,42 @@ export const PersonalitiesPage: React.FC = () => {
             </section>
           )}
         </div>
+
+        <StoryCardGenerator
+          mode="modal"
+          open={Boolean(storyCardSlug)}
+          initialArchetypeSlug={storyCardSlug || selected.slug}
+          onClose={() => setStoryCardSlug(null)}
+        />
       </div>
     );
   }
 
   return (
     <div className="max-w-[1280px] mx-auto px-6 py-14 space-y-12">
-      <div className="max-w-3xl space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
-          {t('7 CÁ TÍNH – 7 DẤU ẤN RIÊNG', 'SEVEN PERSONALITIES. SEVEN DISTINCT CHARACTERS.')}
-        </p>
-        <h1 className="text-3xl sm:text-5xl font-bold text-[#202020] dark:text-[#F1EFEA] text-balance">
-          {t('Bảy Biểu Tượng Cá Tính Của ROAR COFFEE', 'The Seven Archetypes of ROAR COFFEE')}
-        </h1>
-        <p className="text-base text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
-          {t(
-            'Mỗi tách cà phê phản chiếu một bản lĩnh riêng: từ sự quyết đoán của Hổ, khí chất Sư Tử, nét linh hoạt của Cáo, tầm nhìn Đại Bàng, sự kiên định của Sói, chiều sâu trí tuệ của Cú Mèo đến vẻ quý hiếm của Báo Đen.',
-            'Every cup reflects a distinct character — uniting the boldness of the Tiger, the authority of the Lion, the agility of the Fox, the vision of the Eagle, the resilience of the Wolf, the quiet wisdom of the Owl, and the exclusivity of the Black Panther.'
-          )}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <div className="max-w-3xl space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
+            {t('7 CÁ TÍNH – 7 DẤU ẤN RIÊNG', 'SEVEN PERSONALITIES. SEVEN DISTINCT CHARACTERS.')}
+          </p>
+          <h1 className="text-3xl sm:text-5xl font-bold text-[#202020] dark:text-[#F1EFEA] text-balance">
+            {t('Bảy Biểu Tượng Cá Tính Của ROAR COFFEE', 'The Seven Archetypes of ROAR COFFEE')}
+          </h1>
+          <p className="text-base text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
+            {t(
+              'Mỗi tách cà phê phản chiếu một bản lĩnh riêng: từ sự quyết đoán của Hổ, khí chất Sư Tử, nét linh hoạt của Cáo, tầm nhìn Đại Bàng, sự kiên định của Sói, chiều sâu trí tuệ của Cú Mèo đến vẻ quý hiếm của Báo Đen.',
+              'Every cup reflects a distinct character — uniting the boldness of the Tiger, the authority of the Lion, the agility of the Fox, the vision of the Eagle, the resilience of the Wolf, the quiet wisdom of the Owl, and the exclusivity of the Black Panther.'
+            )}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setStoryCardSlug('tiger')}
+          className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+        >
+          <Sparkles className="w-4 h-4 text-[#C6A667]" />
+          <span>{t('Tạo Thẻ Gu 9:16 đăng Story', 'Create 9:16 Story Card')}</span>
+        </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
@@ -320,6 +354,13 @@ export const PersonalitiesPage: React.FC = () => {
           );
         })}
       </div>
+
+      <StoryCardGenerator
+        mode="modal"
+        open={Boolean(storyCardSlug)}
+        initialArchetypeSlug={storyCardSlug || 'tiger'}
+        onClose={() => setStoryCardSlug(null)}
+      />
     </div>
   );
 };

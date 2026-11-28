@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import type { Product } from '../../context/StoreContext';
+import { VndInput } from '../VndInput';
 import {
   DEFAULT_CHECKIN_SCHEDULE,
   type CheckinScheduleDay,
@@ -1163,34 +1164,44 @@ export const AdminGamesManager: React.FC = () => {
                       ? 'Phần trăm giảm (%)'
                       : 'Giá trị (VNĐ)'}
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={modalReward.reward_value}
-                  onChange={(e) => setModalReward({ ...modalReward, reward_value: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent tabular-nums"
-                />
+                {modalReward.reward_type === 'points' || modalReward.reward_type === 'voucher_percent' ? (
+                  <input
+                    type="number"
+                    min={0}
+                    value={modalReward.reward_value}
+                    onChange={(e) => setModalReward({ ...modalReward, reward_value: Number(e.target.value) })}
+                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent tabular-nums"
+                  />
+                ) : (
+                  <VndInput
+                    min={0}
+                    suffix="₫"
+                    value={modalReward.reward_value}
+                    onValueChange={(val) => setModalReward({ ...modalReward, reward_value: Math.max(0, Number(val || 0)) })}
+                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent font-mono font-semibold tabular-nums"
+                  />
+                )}
               </div>
               <div>
                 <label className="block font-bold mb-1">Đơn hàng tối thiểu (VNĐ)</label>
-                <input
-                  type="number"
+                <VndInput
                   min={0}
+                  suffix="₫"
                   value={modalReward.min_order_value}
-                  onChange={(e) => setModalReward({ ...modalReward, min_order_value: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent tabular-nums"
+                  onValueChange={(val) => setModalReward({ ...modalReward, min_order_value: Math.max(0, Number(val || 0)) })}
+                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent font-mono font-semibold tabular-nums"
                 />
               </div>
 
               {modalReward.reward_type === 'voucher_percent' && (
                 <div>
                   <label className="block font-bold mb-1">Giảm tối đa (VNĐ)</label>
-                  <input
-                    type="number"
+                  <VndInput
                     min={0}
+                    suffix="₫"
                     value={modalReward.max_discount}
-                    onChange={(e) => setModalReward({ ...modalReward, max_discount: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent tabular-nums"
+                    onValueChange={(val) => setModalReward({ ...modalReward, max_discount: Math.max(0, Number(val || 0)) })}
+                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent font-mono font-semibold tabular-nums"
                   />
                 </div>
               )}
